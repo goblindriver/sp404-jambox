@@ -32,8 +32,9 @@ start a third of the way in and the last chorus two thirds.
 
     python scripts/karaoke_card.py --bank C --strips --count 6
 
-Run it after ``gen_padinfo.py`` (which resets every pad to its bank's
-defaults) and before ``deploy_sd.py``. It writes into the card template.
+It writes into the card template and records each pad in ``bank_config.yaml``
+(see song_pads.py), so Fetch and ``gen_padinfo.py`` keep the song pads. Then
+``deploy_sd.py`` copies the template to the card.
 """
 import argparse
 import json
@@ -48,7 +49,8 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
-from jambox_config import load_settings_for_script  # noqa: E402
+import song_pads  # noqa: E402
+from jambox_config import atomic_write_yaml, load_bank_config, load_settings_for_script  # noqa: E402
 from gen_padinfo import encode_pad  # noqa: E402
 from wav_utils import BANKS, SR, build_sp404_wav  # noqa: E402
 
@@ -100,17 +102,73 @@ def _replace(path, data):
     os.replace(tmp, path)
 
 
-def write_pad(pcm, smpl_dir, bank, pad, channels):
-    """Write ``{bank}000000{pad}.WAV`` from raw PCM; returns (path, size in bytes, seconds)."""
-    path = os.path.join(smpl_dir, f"{bank}{pad:07d}.WAV")
-    data = build_sp404_wav(pcm, bank, pad, channels=channels)
-    _replace(path, data)
-    return path, len(data), len(pcm) / (SR * 2 * channels)
+def read_config(path):
+    """bank_config.yaml as a dict ({} when there is none yet). Raises ValueError when it can't be read."""
+    return load_bank_config(path, strict=True) if os.path.exists(path) else {}
 
 
-def write_song_pad(src, smpl_dir, bank, pad, channels, convert=pcm_s16):
-    """Convert ``src`` and write it to a pad; returns (path, size in bytes, seconds)."""
-    return write_pad(convert(src, channels), smpl_dir, bank, pad, channels)
+class CardWriter:
+    """Builds song pads beside the card template's own, then swaps them in together.
+
+    A song that won't convert stops the build with the template, PAD_INFO and
+    bank_config.yaml as they were. Without a ``config_path`` (a scratch SMPL
+    folder) only the WAVs and PAD_INFO are written.
+    """
+
+    def __init__(self, smpl_dir, config_path=None):
+        self.smpl_dir = smpl_dir
+        self.config_path = config_path
+        self.parts, self.records, self.descriptions = [], {}, {}
+        if config_path:
+            read_config(config_path)    # unreadable: stop before converting anything
+        os.makedirs(smpl_dir, exist_ok=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        for part, _path in self.parts:
+            if os.path.exists(part):
+                os.remove(part)
+
+    def _path(self, bank, pad):
+        return os.path.join(self.smpl_dir, f"{bank}{pad:07d}.WAV")
+
+    def add(self, bank, pad, pcm, channels, song_dir, song, part, loop=False):
+        """Build one pad from raw PCM; returns its length in seconds."""
+        path = self._path(bank, pad)
+        self.parts.append((path + ".part", path))
+        data = build_sp404_wav(pcm, bank, pad, channels=channels)
+        with open(path + ".part", "wb") as fh:
+            fh.write(data)
+        self.records[(bank, pad)] = song_record(len(data), channels, song.get("bpm"), loop=loop)
+        self.descriptions[(bank, pad)] = song_pads.describe(
+            os.path.basename(song_dir), part, pad_bpm(song.get("bpm")))
+        return len(pcm) / (SR * 2 * channels)
+
+    def commit(self, replace=False, log=print):
+        """Swap the pads in, patch PAD_INFO, and record the pads in bank_config.yaml.
+
+        ``replace`` empties song pads from an earlier build that aren't in this one.
+        """
+        config, gone = None, []
+        if self.config_path:
+            config = read_config(self.config_path)
+            if replace:
+                gone = sorted(set(song_pads.find(config)) - set(self.descriptions))
+            if os.path.exists(self.config_path):
+                log(f"bank_config.yaml backed up to {os.path.basename(song_pads.backup_config(self.config_path))}")
+        for part, path in self.parts:
+            os.replace(part, path)
+        for bank, pad in gone:
+            if os.path.exists(self._path(bank, pad)):
+                os.remove(self._path(bank, pad))
+            self.records[(bank, pad)] = encode_pad()
+        patch_padinfo(self.smpl_dir, self.records)
+        if config is not None:
+            atomic_write_yaml(self.config_path, song_pads.update_config(config, self.descriptions, gone))
+        if gone:
+            log("Emptied old song pads: " + ", ".join(f"{bank}{pad}" for bank, pad in gone))
 
 
 def snap(t, offset, beat, rounding=round):
@@ -192,36 +250,53 @@ def pick_songs(root, names=None, count=5):
     for name in names:
         song_dir = os.path.join(root, name)
         with open(os.path.join(song_dir, "song.json"), encoding="utf-8") as fh:
-            picked.append((song_dir, json.load(fh)))
+            song = json.load(fh)
+        if not os.path.isfile(song_audio(song_dir, song)):
+            raise ValueError(f"{name} has no backing.flac: prep it again")
+        picked.append((song_dir, song))
     return picked
 
 
-def build(root, bank, *, names=None, count=5, channels=2, mono_check=False, smpl_dir=None,
-          convert=pcm_s16, log=print):
-    """Write the song pads and their PAD_INFO records; returns the songbook lines."""
-    bank = bank.upper()
-    if bank not in BANKS:
+def strip_rows(count, bank):
+    """``[(bank, first pad)]`` of the row of 4 each song gets, from ``bank`` on."""
+    bank = check_bank(bank)
+    first = BANKS.index(bank)
+    if first + (count + 2) // 3 > len(BANKS):
+        raise ValueError(f"{count} songs need {(count + 2) // 3} banks from {bank}; only "
+                         f"{len(BANKS) - first} left")
+    return [(BANKS[first + i // 3], (i % 3) * 4 + 1) for i in range(count)]
+
+
+def check_bank(bank):
+    bank = str(bank or "").upper()
+    if len(bank) != 1 or bank not in BANKS:
         raise ValueError(f"bank must be one of {BANKS}")
-    smpl_dir = smpl_dir or SETTINGS["SMPL_DIR"]
-    os.makedirs(smpl_dir, exist_ok=True)
+    return bank
+
+
+def build(root, bank, *, names=None, count=5, channels=2, mono_check=False, smpl_dir=None,
+          config_path=None, replace=False, convert=pcm_s16, on_song=None, log=print):
+    """Write one song per pad; returns the songbook lines (see ``CardWriter`` for the rest)."""
+    bank = check_bank(bank)
     songs = pick_songs(root, names, count)
     plan = [(i + 1, song_dir, song, channels) for i, (song_dir, song) in enumerate(songs)]
     if mono_check and songs:
         plan.append((len(songs) + 1, songs[0][0], songs[0][1], 1))
     if len(plan) > 12:
         raise ValueError(f"{len(plan)} pads won't fit in one bank (12)")
-    records, book = {}, []
-    for pad, song_dir, song, ch in plan:
-        src = song_audio(song_dir, song)
-        _path, size, seconds = write_song_pad(src, smpl_dir, bank, pad, ch, convert=convert)
-        records[(bank, pad)] = song_record(size, ch, song.get("bpm"))
-        line = (f"{bank}{pad:<3} {song.get('artist') or '?'} - {song.get('title') or '?'}  "
-                f"[{pad_bpm(song.get('bpm'))} bpm, key {song.get('key') or '?'}, "
-                f"{int(seconds // 60)}:{int(seconds % 60):02d}, {'stereo' if ch == 2 else 'mono'}, "
-                f"{os.path.basename(src)}]")
-        book.append(line)
-        log("  " + line)
-    patch_padinfo(smpl_dir, records)
+    book = []
+    with CardWriter(smpl_dir or SETTINGS["SMPL_DIR"], config_path) as card:
+        for pad, song_dir, song, ch in plan:
+            if on_song:
+                on_song(pad - 1, song)
+            src = song_audio(song_dir, song)
+            seconds = card.add(bank, pad, convert(src, ch), ch, song_dir, song, "song")
+            line = (f"{bank}{pad:<3} {song.get('artist') or '?'} - {song.get('title') or '?'}  "
+                    f"[{pad_bpm(song.get('bpm'))} bpm, key {song.get('key') or '?'}, "
+                    f"{_clock(seconds)}, {'stereo' if ch == 2 else 'mono'}, {os.path.basename(src)}]")
+            book.append(line)
+            log("  " + line)
+        card.commit(replace=replace, log=log)
     return book
 
 
@@ -229,48 +304,41 @@ def _clock(seconds):
     return f"{int(seconds // 60)}:{int(seconds % 60):02d}"
 
 
-def build_strips(root, bank, *, names=None, count=5, smpl_dir=None, convert=pcm_s16, log=print):
+def build_strips(root, bank, *, names=None, count=5, smpl_dir=None, config_path=None, replace=False,
+                 convert=pcm_s16, on_song=None, log=print):
     """A row of 4 pads per song (see the module doc), 3 songs per bank from ``bank`` on.
 
-    Returns the songbook lines.
+    Returns the songbook lines (see ``CardWriter`` for the rest).
     """
-    bank = bank.upper()
-    if bank not in BANKS:
-        raise ValueError(f"bank must be one of {BANKS}")
-    smpl_dir = smpl_dir or SETTINGS["SMPL_DIR"]
-    os.makedirs(smpl_dir, exist_ok=True)
     songs = pick_songs(root, names, count)
-    first = BANKS.index(bank)
-    if first + (len(songs) + 2) // 3 > len(BANKS):
-        raise ValueError(f"{len(songs)} songs need {(len(songs) + 2) // 3} banks from {bank}; only "
-                         f"{len(BANKS) - first} left")
-    records, book = {}, []
-    for i, (song_dir, song) in enumerate(songs):
-        b, base = BANKS[first + i // 3], (i % 3) * 4
-        mix = song_audio(song_dir, song)
-        full = convert(mix, 2)
-        duration = len(full) / (SR * 4)
-        cuts = strip_cuts(song, duration)
-        dry = os.path.join(song_dir, "backing.flac")
-        loop_src = convert(dry, 2) if dry != mix and os.path.isfile(dry) else full
-        guide = os.path.join(song_dir, "guide.flac")
-        hook_src = convert(guide, 1) if os.path.isfile(guide) else convert(mix, 1)
-        audio = {"song": full,
-                 "last chorus": cut(full, 2, *cuts["last chorus"], fade_out=False),
-                 "hook vocal": cut(hook_src, 1, *cuts["hook vocal"]),
-                 "loop": cut(loop_src, 2, *cuts["loop"])}
-        name = f"{song.get('artist') or '?'} - {song.get('title') or '?'}"
-        book.append(f"{b}{base + 1}-{base + 4}  {name}  [{pad_bpm(song.get('bpm'))} bpm, "
-                    f"key {song.get('key') or '?'}]")
-        for n, (label, ch, loop) in enumerate(STRIP, start=base + 1):
-            _path, size, seconds = write_pad(audio[label], smpl_dir, b, n, ch)
-            records[(b, n)] = song_record(size, ch, song.get("bpm"), loop=loop)
-            start = cuts[label][0] if label in cuts else 0.0
-            book.append(f"  {b}{n:<3} {label:<12} {_clock(seconds)}"
-                        + (f"  from {_clock(start)}" if label != "song" else ""))
-        for line in book[-5:]:
-            log(line)
-    patch_padinfo(smpl_dir, records)
+    rows = strip_rows(len(songs), bank)
+    book = []
+    with CardWriter(smpl_dir or SETTINGS["SMPL_DIR"], config_path) as card:
+        for i, ((song_dir, song), (b, first)) in enumerate(zip(songs, rows)):
+            if on_song:
+                on_song(i, song)
+            mix = song_audio(song_dir, song)
+            full = convert(mix, 2)
+            cuts = strip_cuts(song, len(full) / (SR * 4))
+            dry = os.path.join(song_dir, "backing.flac")
+            loop_src = convert(dry, 2) if dry != mix and os.path.isfile(dry) else full
+            guide = os.path.join(song_dir, "guide.flac")
+            hook_src = convert(guide, 1) if os.path.isfile(guide) else convert(mix, 1)
+            audio = {"song": full,
+                     "last chorus": cut(full, 2, *cuts["last chorus"], fade_out=False),
+                     "hook vocal": cut(hook_src, 1, *cuts["hook vocal"]),
+                     "loop": cut(loop_src, 2, *cuts["loop"])}
+            name = f"{song.get('artist') or '?'} - {song.get('title') or '?'}"
+            lines = [f"{b}{first}-{first + 3}  {name}  "
+                     + f"[{pad_bpm(song.get('bpm'))} bpm, key {song.get('key') or '?'}]"]
+            for n, (label, ch, loop) in enumerate(STRIP, start=first):
+                seconds = card.add(b, n, audio[label], ch, song_dir, song, label, loop=loop)
+                lines.append(f"  {b}{n:<3} {label:<12} {_clock(seconds)}"
+                             + (f"  from {_clock(cuts[label][0])}" if label in cuts else ""))
+            for line in lines:
+                log(line)
+            book += lines
+        card.commit(replace=replace, log=log)
     return book
 
 
@@ -285,18 +353,25 @@ def main(argv=None):
                     help="also put song 1 in mono on the next pad, to tell a stereo problem from any other")
     ap.add_argument("--strips", action="store_true",
                     help="a row of 4 pads per song (song, last chorus, hook vocal, loop), 3 songs per bank")
-    ap.add_argument("--smpl", default=None, help="SMPL folder to write (default: the card template)")
+    ap.add_argument("--replace", action="store_true",
+                    help="empty the song pads of an earlier build that aren't in this one")
+    ap.add_argument("--smpl", default=None,
+                    help="SMPL folder to write instead of the card template; bank_config.yaml is left alone")
     args = ap.parse_args(argv)
+    opts = {"names": args.songs, "count": args.count, "smpl_dir": args.smpl, "replace": args.replace,
+            "config_path": None if args.smpl else SETTINGS["CONFIG_PATH"]}
     if args.strips:
         print(f"Song strips from bank {args.bank.upper()} on, from {args.root}:")
-        book = build_strips(args.root, args.bank, names=args.songs, count=args.count, smpl_dir=args.smpl)
-        print(f"{len(book) // 5} songs written, PAD_INFO patched. Next: deploy_sd.py "
-              "(don't run gen_padinfo.py after this).")
-        return 0
-    print(f"Song pads for bank {args.bank.upper()} from {args.root}:")
-    book = build(args.root, args.bank, names=args.songs, count=args.count, channels=1 if args.mono else 2,
-                 mono_check=args.mono_check, smpl_dir=args.smpl)
-    print(f"{len(book)} pads written, PAD_INFO patched. Next: deploy_sd.py (don't run gen_padinfo.py after this).")
+        book = build_strips(args.root, args.bank, **opts)
+        done = f"{len(book) // (len(STRIP) + 1)} songs"
+    else:
+        print(f"Song pads for bank {args.bank.upper()} from {args.root}:")
+        book = build(args.root, args.bank, channels=1 if args.mono else 2, mono_check=args.mono_check, **opts)
+        done = f"{len(book)} pads"
+    if args.smpl:
+        print(f"{done} written to {args.smpl}, PAD_INFO patched.")
+    else:
+        print(f"{done} written, PAD_INFO and bank_config.yaml updated. Next: deploy_sd.py.")
     return 0
 
 

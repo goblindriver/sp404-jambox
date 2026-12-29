@@ -331,6 +331,12 @@ function pollJob(url, {interval = 2000, maxMs = 5 * 60 * 1000, onUpdate} = {}) {
     });
 }
 
+/** What a pad shows: "Wild World: last chorus" for a karaoke song pad (see scripts/song_pads.py). */
+function padLabel(description) {
+    const song = /^SONG (.+) \| ([^|]+) \| [\d.]+ bpm$/.exec(description || '');
+    return song ? `${song[1].split(' - ').slice(1).join(' - ') || song[1]}: ${song[2]}` : description;
+}
+
 // ── Bank Tabs ──
 function renderBankTabs() {
     const nav = document.getElementById('bank-tabs');
@@ -444,7 +450,7 @@ function renderPadGrid(bank) {
             ${cardIndicator}
             <span class="pad-status-icon">${statusIcon}</span>
             <div class="pad-waveform" id="waveform-${pad.num}"></div>
-            <span class="pad-label">${pad.description || 'empty'}</span>
+            <span class="pad-label">${padLabel(pad.description) || 'empty'}</span>
         `;
 
         el.onclick = () => selectPad(pad);

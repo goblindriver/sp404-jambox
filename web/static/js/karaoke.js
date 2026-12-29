@@ -26,9 +26,10 @@ const kara = {
 };
 
 // app.js api() returns {error} instead of throwing; karaoke code wants exceptions.
+// ok:true with an error is a finished job that failed: the caller reads that itself.
 async function karaApi(url, opts) {
     const data = await api(url, opts);
-    if (data.error || data.ok === false) throw new Error(data.error || 'Request failed');
+    if (data.ok === false || (data.error && data.ok !== true)) throw new Error(data.error || 'Request failed');
     return data;
 }
 
@@ -697,13 +698,135 @@ function pollKaraokeJob(jobId) {
     kara.jobTimer = setInterval(tick, 3000);
 }
 
+// ── Songs on the 404 ──
+
+const karaCard = { picks: [], seq: 0, busy: false };
+
+async function showKaraokeCard() {
+    let onCard = [];
+    try {
+        onCard = (await karaApi('/api/karaoke/card')).songs;
+    } catch (e) {
+        toast(`Could not read the card: ${e.message}`, 'error');
+        return;
+    }
+    const known = new Set(kara.songs.map(s => s.dir));
+    const current = onCard.map(s => s.dir).filter(d => known.has(d));
+    if (!karaCard.busy) {
+        karaCard.picks = current.length ? current : kara.songs.slice(0, 24).map(s => s.dir);
+        const bank = onCard.length ? onCard[0].bank : 'C';
+        const sel = document.getElementById('karaoke-card-bank');
+        sel.value = bank;
+        if (!sel.value) sel.value = 'C';
+        document.getElementById('karaoke-card-layout').value =
+            onCard.length && onCard.every(s => s.parts.length === 1) ? 'pads' : 'strips';
+        document.getElementById('karaoke-card-job').textContent = '';
+    }
+    document.getElementById('karaoke-card-modal').classList.remove('hidden');
+    renderKaraokeCard();
+}
+
+function hideKaraokeCard() {
+    document.getElementById('karaoke-card-modal').classList.add('hidden');
+}
+
+function karaCardBody() {
+    return JSON.stringify({
+        songs: karaCard.picks,
+        bank: document.getElementById('karaoke-card-bank').value,
+        layout: document.getElementById('karaoke-card-layout').value,
+    });
+}
+
+function karaCardToggle(dir) {
+    const at = karaCard.picks.indexOf(dir);
+    if (at >= 0) karaCard.picks.splice(at, 1);
+    else karaCard.picks.push(dir);
+    renderKaraokeCard();
+}
+
+async function renderKaraokeCard() {
+    const list = document.getElementById('karaoke-card-songs');
+    const note = document.getElementById('karaoke-card-note');
+    const go = document.getElementById('karaoke-card-go');
+    const seq = ++karaCard.seq;
+    const draw = (places) => {
+        // Picked songs first, in pad order; the rest as listed.
+        const picked = karaCard.picks.map(d => kara.songs.find(s => s.dir === d)).filter(Boolean);
+        const rest = kara.songs.filter(s => !karaCard.picks.includes(s.dir));
+        list.innerHTML = [...picked, ...rest].map(s => `
+            <label class="kara-card-song">
+                <input type="checkbox" ${karaCard.picks.includes(s.dir) ? 'checked' : ''} ${karaCard.busy ? 'disabled' : ''}
+                    onchange="karaCardToggle(${escapeHtml(JSON.stringify(s.dir))})">
+                <span class="kara-card-pads">${escapeHtml(places[s.dir] || '')}</span>
+                <span class="kara-card-name">${escapeHtml(s.title || s.dir)} <span>${escapeHtml(s.artist || '')}</span></span>
+            </label>`).join('') || '<div class="karaoke-empty small">Prep some songs first.</div>';
+    };
+    go.disabled = true;
+    if (!karaCard.picks.length) {
+        draw({});
+        note.textContent = 'Pick the songs to put on the card.';
+        return;
+    }
+    let plan;
+    try {
+        plan = await karaApi('/api/karaoke/card/plan', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: karaCardBody(),
+        });
+    } catch (e) {
+        if (seq !== karaCard.seq) return;
+        draw({});
+        note.textContent = e.message;
+        return;
+    }
+    if (seq !== karaCard.seq) return;   // a newer pick is already being planned
+    draw(Object.fromEntries(plan.songs.map(s => [s.dir, s.pads])));
+    const parts = [];
+    if (plan.replaces.length) {
+        parts.push('Replaces ' + plan.replaces.map(r =>
+            `${r.pads} pad${r.pads === 1 ? '' : 's'} of ${r.name || 'bank ' + r.bank} (bank ${r.bank})`).join(', ') + '.');
+    }
+    if (plan.cleared) parts.push(`Empties old song pads ${plan.cleared}.`);
+    parts.push('Your bank setup is backed up first. Export to SD when it finishes.');
+    note.textContent = parts.join(' ');
+    go.disabled = karaCard.busy;
+}
+
+async function buildKaraokeCard() {
+    const line = document.getElementById('karaoke-card-job');
+    karaCard.busy = true;
+    line.textContent = 'Starting…';
+    renderKaraokeCard();
+    try {
+        const start = await karaApi('/api/karaoke/card', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: karaCardBody(),
+        });
+        const job = await pollJob(`/api/karaoke/card-status/${start.job_id}`, {
+            interval: 1000, maxMs: 20 * 60 * 1000,
+            onUpdate: j => { if (j.current) line.textContent = `Building ${(j.index || 0) + 1} of ${j.total}: ${j.current}`; },
+        });
+        if (job.status !== 'done') throw new Error(job.error || 'Build failed');
+        line.textContent = `${job.total} song${job.total === 1 ? '' : 's'} built. Export to SD to put them on the card.`;
+        toast('Songs are on their pads. Export to SD next.', 'success');
+    } catch (e) {
+        line.textContent = `Not built: ${e.message}`;
+        toast(`Song build failed: ${e.message}`, 'error');
+    }
+    karaCard.busy = false;
+    renderKaraokeCard();
+    if (typeof refreshBanks === 'function') refreshBanks();
+}
+
 // ── Karaoke set ──
 
 async function showKaraokeSetPlan() {
     try {
         const data = await karaApi('/api/karaoke/set-plan');
-        document.getElementById('karaoke-set-plan').innerHTML = data.plan.map(p =>
-            `<div><b>${p.bank.toUpperCase()}</b> ${escapeHtml(p.preset)}</div>`).join('');
+        const rows = data.plan.map(p => [p.bank, escapeHtml(p.preset)])
+            .concat((data.song_banks || []).map(b => [b, 'your songs (kept)']))
+            .sort((a, b) => a[0].localeCompare(b[0]));
+        document.getElementById('karaoke-set-plan').innerHTML = rows.map(([bank, text]) =>
+            `<div><b>${bank.toUpperCase()}</b> ${text}</div>`).join('');
         document.getElementById('karaoke-set-modal').classList.remove('hidden');
     } catch (e) {
         toast(`Could not plan set: ${e.message}`, 'error');
@@ -713,7 +836,9 @@ async function showKaraokeSetPlan() {
 async function loadKaraokeSet() {
     document.getElementById('karaoke-set-modal').classList.add('hidden');
     try {
-        const data = await karaApi('/api/karaoke/load-set', { method: 'POST' });
+        // Not karaApi: some banks can fail while the rest load, and both get reported.
+        const data = await api('/api/karaoke/load-set', { method: 'POST' });
+        if (!data.loaded) throw new Error(data.error || 'Request failed');
         const where = data.backup ? ` Backup: ${data.backup}.` : '';
         toast(`Loaded ${data.loaded.length} karaoke banks.${where} Fetch All, then Export.`, 'success');
         if (data.errors && data.errors.length) toast(`Some banks failed: ${data.errors.map(e => e.bank.toUpperCase()).join(', ')}`, 'error');

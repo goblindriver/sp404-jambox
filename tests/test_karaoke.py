@@ -1540,7 +1540,6 @@ class KaraokeApiTests(unittest.TestCase):
         self.assertEqual(os.path.dirname(os.path.abspath(data["backup"])), os.path.abspath(self.tmp.name))
 
     def test_load_set_backs_up_before_it_writes_and_stops_if_the_copy_fails(self):
-        import api.karaoke as karaoke_api
         import preset_utils
         from jambox_config import load_bank_config
         cfg = os.path.join(self.tmp.name, "bank_config.yaml")
@@ -1563,7 +1562,7 @@ class KaraokeApiTests(unittest.TestCase):
         with open(cfg, "w", encoding="utf-8") as fh:
             fh.write("bank_a:\n  name: Tiger Dust\n")
         with mock.patch.object(preset_utils, "CONFIG_PATH", cfg), \
-                mock.patch.object(karaoke_api.shutil, "copy2", side_effect=OSError("disk full")), \
+                mock.patch("shutil.copy2", side_effect=OSError("disk full")), \
                 mock.patch.object(preset_utils, "load_preset_to_bank") as write:
             failed = self.client.post("/api/karaoke/load-set")
         self.assertEqual(failed.status_code, 500)
@@ -1620,7 +1619,8 @@ class KaraokeApiTests(unittest.TestCase):
         self.assertEqual(os.path.basename(track["file_path"]), digest + ".wav")
         self.assertEqual(track["source_kind"], "upload")
         self.assertEqual(track["artist"], "Home Front")
-        self.assertTrue(track["file_path"].startswith(os.path.realpath(os.path.join(self.root, "_sources"))))
+        self.assertEqual(os.path.realpath(os.path.dirname(track["file_path"])),
+                         os.path.realpath(os.path.join(self.root, "_sources")))
         with open(track["file_path"], "rb") as fh:
             self.assertEqual(fh.read(), wav)
 

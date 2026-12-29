@@ -2125,7 +2125,15 @@ main {
     border-radius: var(--radius-sm); height: 28px; cursor: pointer;
 }
 .kara-drop-go:hover, .kara-drop-del:hover { color: var(--accent); border-color: var(--accent); }
-.karaoke-set-inner { text-align: left; }
+.karaoke-set-inner, .karaoke-card-inner { text-align: left; }
+.karaoke-card-inner { width: min(560px, 92vw); max-width: none; }
+.karaoke-card-songs { max-height: 46vh; overflow-y: auto; margin: 12px 0; }
+.kara-card-song { display: grid; grid-template-columns: 18px 58px 1fr; gap: 10px; align-items: center; padding: 6px 4px; font-size: 13px; cursor: pointer; border-radius: var(--radius-sm); }
+.kara-card-song:hover { background: var(--bg-hover); }
+.kara-card-pads { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); }
+.kara-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kara-card-name span { color: var(--text-dim); margin-left: 6px; }
+.confirm-modal-inner p.karaoke-card-job { font-size: 12px; min-height: 1.4em; margin: 0 0 12px; }
 .karaoke-set-plan { font-family: 'Space Mono', monospace; font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-bottom: 12px; }
 .karaoke-set-plan b { color: var(--accent); margin-right: 6px; }
 @media (max-width: 900px) {

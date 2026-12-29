@@ -5,7 +5,8 @@ Sets per-pad metadata: loop mode, gate, volume, BPM, sample boundaries.
 
 Loop/gate come from each pad description's playability in bank_config.yaml
 (loop/chop-ready pads loop, drum hits gate, transitions play through), not
-from the pad number.
+from the pad number. Karaoke song pads (song_pads.py) carry their own BPM and
+mode. Mono or stereo is read from each WAV.
 
 Based on the binary format reverse-engineered by @uttori/audio-padinfo.
 Format: 120 pads x 32 bytes = 3,840 bytes, big-endian throughout.
@@ -17,6 +18,7 @@ import sys
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import song_pads
 from jambox_config import load_settings_for_script
 from tag_vocab import pad_type_and_playability
 
@@ -61,6 +63,18 @@ def get_sample_path(bank, pad, smpl_dir):
     return None
 
 
+def wav_channels(path):
+    """1 or 2, from the WAV header (1 when it can't be read)."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(24)
+    except OSError:
+        return 1
+    if len(head) == 24 and head[:4] == b"RIFF" and head[12:16] == b"fmt ":
+        return 2 if struct.unpack_from("<H", head, 22)[0] == 2 else 1
+    return 1
+
+
 def pad_mode(description, pad_num):
     """(loop, gate) for a pad, from its description's playability.
 
@@ -69,7 +83,11 @@ def pad_mode(description, pad_num):
     one-shot drum hit  -> gate
     other one-shots, transitions, layers -> play through (neither)
     no playability     -> legacy layout rule: pads 1-4 gate, 5-12 loop
+    karaoke song pad   -> play through (press to stop); its loop piece loops
     """
+    song = song_pads.parse(description)
+    if song:
+        return song.part == "loop", False
     type_code, playability = pad_type_and_playability(description)
     if playability in ("loop", "chop-ready"):
         return True, False
@@ -136,15 +154,17 @@ def generate_padinfo(smpl_dir=None):
                 except OSError:
                     file_size = 0
                 if file_size > 0:
-                    loop, gate = pad_mode(descriptions.get(pad_num), pad_num)
+                    description = descriptions.get(pad_num)
+                    loop, gate = pad_mode(description, pad_num)
+                    song = song_pads.parse(description)
                     record = encode_pad(
                         sample_end=file_size,
                         volume=127,
                         loop=loop,
                         gate=gate,
-                        channels=1,        # our pipeline outputs mono
+                        channels=wav_channels(wav_path),  # Fetch writes mono, song pads stereo
                         tempo_mode=0,      # off (let user control)
-                        bpm=bpm,
+                        bpm=song.bpm if song else bpm,
                     )
                     occupied += 1
                 else:

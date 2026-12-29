@@ -414,6 +414,7 @@
             <h2>KARA<span class="accent">OKE</span></h2>
             <span id="karaoke-tools" class="karaoke-tools"></span>
             <div class="karaoke-header-actions">
+                <button class="btn btn-sm" onclick="showKaraokeCard()" title="Put prepped songs on the sampler's pads">Songs on the 404</button>
                 <button class="btn btn-sm" onclick="showKaraokeSetPlan()" title="Load drops, weapons and genre banks for karaoke night">Load Karaoke Set</button>
                 <button class="detail-close" onclick="closeKaraoke()" title="Close">&times;</button>
             </div>
@@ -455,6 +456,32 @@
             <section id="karaoke-detail" class="karaoke-detail">
                 <div class="karaoke-empty">Add a song from a file, or from Plex when it's connected. Then pick it to rehearse, hear the drops, and tweak the drop sheet.</div>
             </section>
+        </div>
+    </div>
+
+    <div id="karaoke-card-modal" class="confirm-modal hidden">
+        <div class="confirm-modal-inner karaoke-card-inner">
+            <p>Songs on the 404</p>
+            <div class="karaoke-prep-row">
+                <select id="karaoke-card-layout" onchange="renderKaraokeCard()" title="A row holds the song, its last chorus, the singer's hook, and a loop">
+                    <option value="strips">Row of 4 pads per song</option>
+                    <option value="pads">One pad per song</option>
+                </select>
+                <label class="kara-toggle">from bank
+                    <select id="karaoke-card-bank" onchange="renderKaraokeCard()">
+                        <option>C</option><option>D</option><option>E</option><option>F</option>
+                        <option>G</option><option>H</option><option>I</option><option>J</option>
+                    </select>
+                </label>
+            </div>
+            <div id="karaoke-card-songs" class="karaoke-card-songs"></div>
+            <p id="karaoke-card-note" class="confirm-modal-subtitle"></p>
+            <p id="karaoke-card-job" class="karaoke-card-job" role="status"></p>
+            <div class="confirm-modal-actions">
+                <button id="karaoke-card-go" class="btn btn-accent" onclick="buildKaraokeCard()">Build</button>
+                <a class="btn" href="/api/karaoke/songbook" target="_blank" rel="noopener">Songbook</a>
+                <button class="btn" onclick="hideKaraokeCard()">Close</button>
+            </div>
         </div>
     </div>
 

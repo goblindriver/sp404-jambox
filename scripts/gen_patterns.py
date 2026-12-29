@@ -14,6 +14,7 @@ import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jambox_config import load_bank_config, load_settings_for_script
+import song_pads
 from tag_vocab import pad_type_and_playability
 from spedit404.pattern import Pattern
 from spedit404.note import Note
@@ -55,9 +56,12 @@ def drum_roles(pad_descriptions):
 
     Role 1 = kick, 2 = snare/clap, 3 = hat, 4 = perc. Loops are never used, so
     a bank whose pads 1-4 hold breaks doesn't get its loops retriggered.
+    Nor are karaoke song pads, whatever words are in the title.
     """
     hits = []
     for num, desc in sorted(pad_descriptions.items(), key=lambda kv: int(kv[0])):
+        if song_pads.parse(desc):
+            continue
         type_code, playability = pad_type_and_playability(desc)
         if playability in (None, "one-shot"):
             hits.append((int(num), type_code))

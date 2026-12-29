@@ -218,7 +218,23 @@ def _convert_to_pad(source, bank, pad):
     except Exception as e:
         return None, 'Convert failed: %s' % str(e)[:200]
 
+    _release_song_pad(bank, int(pad))
     return target, None
+
+
+def _release_song_pad(bank, pad):
+    """A sample put on a karaoke song pad makes it an ordinary pad again.
+
+    Otherwise bank_config.yaml would go on naming the song, and PAD_INFO would
+    give the sample the song's BPM and mode.
+    """
+    import song_pads
+    from jambox_config import atomic_write_yaml, load_bank_config
+    cfg_path = current_app.config.get('CONFIG_PATH') or os.path.join(
+        current_app.config['REPO_DIR'], 'bank_config.yaml')
+    config = load_bank_config(cfg_path)
+    if song_pads.find(config, bank=bank, pad=pad):
+        atomic_write_yaml(cfg_path, song_pads.update_config(config, {}, [(bank.upper(), pad)]))
 
 
 @audio_bp.route('/audio/waveform/<bank>/<int:pad>')
@@ -226,7 +242,7 @@ def waveform_data(bank, pad):
     """Return waveform peak data for rendering on the pad grid.
 
     Returns JSON with 'peaks' (array of 0.0-1.0 values) and 'duration'.
-    Uses raw PCM parsing for SP-404 WAVs (16-bit mono).
+    Uses raw PCM parsing for SP-404 WAVs (16-bit, mono or stereo).
     """
     try:
         bank = _normalize_bank(bank)
@@ -234,6 +250,7 @@ def waveform_data(bank, pad):
     except ValueError:
         return jsonify({'error': 'Invalid bank or pad'}), 404
     import struct
+    import numpy as np
     fname = f"{bank.upper()}{pad:07d}.WAV"
     smpl = os.path.join(current_app.config['REPO_DIR'], 'sd-card-template', 'ROLAND', 'SP-404SX', 'SMPL', fname)
     if not os.path.exists(smpl):
@@ -260,20 +277,18 @@ def waveform_data(bank, pad):
         if num_samples == 0:
             return jsonify({'peaks': [], 'duration': 0})
 
-        samples = struct.unpack(f'<{num_samples}h', pcm_data[:num_samples * 2])
+        # numpy, not struct: a karaoke song pad is a full stereo song (~16M samples)
+        samples = np.frombuffer(pcm_data, dtype='<i2', count=num_samples)
+        channels = 2 if data[12:16] == b'fmt ' and struct.unpack_from('<H', data, 22)[0] == 2 else 1
 
         # Downsample to ~80 peaks for display
         num_peaks = 80
-        chunk_size = max(1, num_samples // num_peaks)
-        peaks = []
-        max_val = 32768.0
-        for i in range(0, num_samples, chunk_size):
-            chunk = samples[i:i + chunk_size]
-            if chunk:
-                peak = max(abs(s) for s in chunk) / max_val
-                peaks.append(round(min(peak, 1.0), 3))
+        starts = np.arange(0, num_samples, max(1, num_samples // num_peaks))
+        loudest = np.maximum(np.maximum.reduceat(samples, starts).astype(np.int32),
+                             -np.minimum.reduceat(samples, starts).astype(np.int32))
+        peaks = [round(float(p), 3) for p in np.minimum(loudest / 32768.0, 1.0)]
 
-        duration = num_samples / 44100.0
+        duration = num_samples / channels / 44100.0
         return jsonify({'peaks': peaks, 'duration': round(duration, 2)})
 
     except HTTPException:
