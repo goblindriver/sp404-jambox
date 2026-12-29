@@ -1619,7 +1619,8 @@ class KaraokeApiTests(unittest.TestCase):
         self.assertEqual(os.path.basename(track["file_path"]), digest + ".wav")
         self.assertEqual(track["source_kind"], "upload")
         self.assertEqual(track["artist"], "Home Front")
-        self.assertTrue(track["file_path"].startswith(os.path.realpath(os.path.join(self.root, "_sources"))))
+        self.assertEqual(os.path.realpath(os.path.dirname(track["file_path"])),
+                         os.path.realpath(os.path.join(self.root, "_sources")))
         with open(track["file_path"], "rb") as fh:
             self.assertEqual(fh.read(), wav)
 
