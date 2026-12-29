@@ -1,6 +1,6 @@
 """Bank and pad configuration API."""
 import os
-from flask import Blueprint, jsonify, request, current_app
+from flask import Blueprint, jsonify, current_app
 from jambox_config import atomic_write_yaml, load_bank_config
 
 from api._helpers import json_object_body as _json_object_body

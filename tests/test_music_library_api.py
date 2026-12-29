@@ -113,6 +113,23 @@ class MusicLibraryApiTests(unittest.TestCase):
         payload = response.get_json()
         self.assertEqual(payload["pending_packs"], 0)
 
+    def test_library_stats_and_search_cover_only_the_live_library(self):
+        library = self.app.config["SAMPLE_LIBRARY"]
+        for rel in ("Drums/kick zebra.flac", "SFX/zebra.wav", "_QUARANTINE/Drums/zebra.flac",
+                    "_TRASH/1/zebra.flac", "_LONG-HOLD/zebra.flac", "_GOLD/Bank-A/zebra.wav"):
+            path = os.path.join(library, *rel.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "wb").close()
+
+        stats = self.client.get("/api/library/stats").get_json()
+        self.assertEqual(stats["total"], 2)
+        self.assertEqual(stats["categories"], {"Drums": 1, "SFX": 1})
+
+        with patch.dict(sys.modules, {"clap_engine": None}):  # filename search, the fallback
+            found = self.client.get("/api/library/search?q=zebra").get_json()
+        self.assertEqual({r["path"].replace(os.sep, "/") for r in found["results"]},
+                         {"Drums/kick zebra.flac", "SFX/zebra.wav"})
+
     def test_library_tags_returns_dimension_counts(self):
         with open(self.app.config["TAGS_FILE"], "w", encoding="utf-8") as handle:
             json.dump(

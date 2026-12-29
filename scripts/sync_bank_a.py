@@ -14,7 +14,7 @@ Usage:
     python scripts/sync_bank_a.py push      # load new content to Bank A
     python scripts/sync_bank_a.py sync      # both directions
 """
-import os, sys, shutil, time, argparse, struct
+import os, sys, shutil, time, argparse
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(SCRIPT_DIR)

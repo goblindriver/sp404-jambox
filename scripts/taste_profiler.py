@@ -15,7 +15,6 @@ Usage:
     python scripts/taste_profiler.py --summary          # quick overview
 """
 import argparse
-import json
 import os
 import sys
 import time

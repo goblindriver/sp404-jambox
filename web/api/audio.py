@@ -23,10 +23,6 @@ def _library_root():
     return current_app.config['SAMPLE_LIBRARY']
 
 
-def _ffmpeg_bin():
-    return current_app.config['FFMPEG_BIN']
-
-
 def _stamp(path):
     try:
         return os.path.getmtime(path)

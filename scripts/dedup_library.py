@@ -18,18 +18,14 @@ Usage:
     python scripts/dedup_library.py --threshold 0.98 # stricter matching
 """
 import argparse
-import hashlib
-import json
 import os
 import shutil
-import struct
 import subprocess
 import sys
-import tempfile
 import time
 import numpy as np
 from jambox_cache import file_marker, get_cached_fingerprint, load_fingerprint_cache, put_cached_fingerprint, save_fingerprint_cache
-from jambox_config import LIBRARY_SKIP_DIRS, LONG_HOLD_DIRNAME, load_settings_for_script
+from jambox_config import LIBRARY_SKIP_DIRS, load_settings_for_script
 
 SETTINGS = load_settings_for_script(__file__)
 LIBRARY = SETTINGS["SAMPLE_LIBRARY"]

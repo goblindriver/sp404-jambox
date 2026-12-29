@@ -32,7 +32,7 @@ import subprocess
 import sys
 import time
 
-from jambox_config import LIBRARY_SKIP_DIRS, LONG_HOLD_DIRNAME, load_settings_for_script
+from jambox_config import LIBRARY_SKIP_DIRS, load_settings_for_script
 
 SETTINGS = load_settings_for_script(__file__)
 LIBRARY = SETTINGS["SAMPLE_LIBRARY"]
@@ -95,7 +95,6 @@ def run_demucs(input_path, output_dir, model="htdemucs", two_stems=None, timeout
     try:
         # Pre-convert to clean WAV via ffmpeg (some files have RLND/non-standard chunks
         # that confuse torchaudio)
-        import tempfile as _tf
         clean_wav = os.path.join(output_dir, "_input_clean.wav")
         preconvert = subprocess.run([
             FFMPEG, "-y", "-i", input_path,

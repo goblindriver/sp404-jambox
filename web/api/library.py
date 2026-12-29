@@ -1,5 +1,4 @@
 """Library browser API."""
-import json
 import os
 import re
 import subprocess
@@ -9,7 +8,7 @@ import threading
 from flask import Blueprint, jsonify, request, current_app
 
 from jambox_cache import tags_freshness_marker
-from jambox_config import build_subprocess_env, load_tag_db as _config_load_tag_db
+from jambox_config import LIBRARY_SKIP_DIRS, build_subprocess_env, load_tag_db as _config_load_tag_db
 
 library_bp = Blueprint('library', __name__)
 AUDIO_EXTS = {'.wav', '.aif', '.aiff', '.mp3', '.flac'}
@@ -22,6 +21,14 @@ _tag_db_lock = threading.Lock()
 
 def _library_root():
     return current_app.config['SAMPLE_LIBRARY']
+
+
+def _walk_library(library_root):
+    """``(root, audio file names)`` per folder, without quarantine, trash, long-hold and the rest."""
+    for root, dirs, files in os.walk(library_root):
+        if root == library_root:
+            dirs[:] = [d for d in dirs if d not in LIBRARY_SKIP_DIRS]
+        yield root, [f for f in files if os.path.splitext(f)[1].lower() in AUDIO_EXTS]
 
 
 def _tags_file():
@@ -216,12 +223,8 @@ def search():
     # Fallback: filename keyword matching
     words = set(re.findall(r'[a-z]+', q.lower()))
     results = []
-    for root, dirs, files in os.walk(library_root):
-        if '_RAW-DOWNLOADS' in root or '_GOLD' in root:
-            continue
+    for root, files in _walk_library(library_root):
         for f in files:
-            if os.path.splitext(f)[1].lower() not in AUDIO_EXTS:
-                continue
             fname_lower = f.lower()
             score = sum(2 for w in words if w in fname_lower)
             dir_lower = root.lower()
@@ -243,19 +246,14 @@ def stats():
     total = 0
     library_root = _library_root()
     downloads = current_app.config['DOWNLOADS_PATH']
-    for root, dirs, files in os.walk(library_root):
-        if '_RAW-DOWNLOADS' in root or '_GOLD' in root:
-            continue
-        for f in files:
-            if os.path.splitext(f)[1].lower() in AUDIO_EXTS:
-                # Get top-level category
-                rel = os.path.relpath(root, library_root)
-                cat = rel.split(os.sep)[0] if rel != '.' else 'Other'
-                categories[cat] = categories.get(cat, 0) + 1
-                total += 1
+    for root, files in _walk_library(library_root):
+        if files:
+            rel = os.path.relpath(root, library_root)
+            cat = rel.split(os.sep)[0] if rel != '.' else 'Other'  # top-level folder
+            categories[cat] = categories.get(cat, 0) + len(files)
+            total += len(files)
 
     # Check Downloads for pending packs
-    import glob
     pending_packs = 0
     try:
         for item in os.listdir(downloads):

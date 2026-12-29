@@ -16,13 +16,12 @@ Usage:
 """
 import argparse
 import copy
-import json
 import os
 import subprocess
 import sys
 import time
 import numpy as np
-from jambox_config import LIBRARY_SKIP_DIRS, LONG_HOLD_DIRNAME, diff_tag_db, load_settings_for_script, write_tag_changes
+from jambox_config import LIBRARY_SKIP_DIRS, diff_tag_db, load_settings_for_script, write_tag_changes
 
 SETTINGS = load_settings_for_script(__file__)
 LIBRARY = SETTINGS["SAMPLE_LIBRARY"]

@@ -6,7 +6,7 @@ import subprocess
 import sys
 import threading
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify
 
 from api._helpers import (
     JobTracker,

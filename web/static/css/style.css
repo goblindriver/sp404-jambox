@@ -802,13 +802,6 @@ main {
 
 .btn-accent:hover { filter: brightness(1.15); }
 
-.btn-accent-dim {
-    background: none;
-    color: var(--accent);
-    border-color: var(--accent);
-}
-.btn-accent-dim:hover { background: var(--accent); color: #000; }
-
 .btn-deploy {
     background: #4CAF50;
     color: #000;
@@ -817,8 +810,6 @@ main {
 
 .btn-deploy:hover { filter: brightness(1.15); }
 .btn-deploy:disabled { background: #333; border-color: #333; color: #666; }
-
-/* .btn-intel moved to header icon row */
 
 /* Sidebar */
 .sidebar {
@@ -1164,12 +1155,6 @@ main {
 
 .tag.active .tag-count { color: rgba(0,0,0,0.5); }
 
-.tag-size-1 { font-size: 10px; }
-.tag-size-2 { font-size: 11px; }
-.tag-size-3 { font-size: 12px; font-weight: 500; }
-.tag-size-4 { font-size: 13px; font-weight: 600; }
-.tag-size-5 { font-size: 14px; font-weight: 700; }
-
 /* Tag results list */
 .tag-results-header {
     font-family: 'Space Mono', monospace;
@@ -1481,16 +1466,6 @@ main {
     flex-shrink: 0;
     font-size: 11px !important;
     padding: 3px 8px !important;
-}
-
-/* Personal source indicator on pads */
-.pad-personal-badge {
-    position: absolute;
-    top: 6px;
-    right: 22px;
-    font-size: 9px;
-    color: #f0a;
-    opacity: 0.7;
 }
 
 /* ── Preset Browser ── */
@@ -2050,6 +2025,7 @@ main {
 .kara-song:hover { background: var(--bg-hover); }
 .kara-song.active { background: var(--bg-surface); box-shadow: inset 3px 0 0 var(--accent); }
 .kara-thumb { width: 36px; height: 36px; border-radius: 3px; object-fit: cover; background: var(--bg-surface); flex-shrink: 0; }
+.kara-thumb.blank { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
 .kara-song-text { flex: 1; min-width: 0; }
 .kara-song-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kara-song-meta { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

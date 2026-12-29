@@ -566,6 +566,12 @@ class PrepTests(unittest.TestCase):
         self.assertEqual(self.prep.suggest_preset(["New Wave"], []), "genre/synth-punk-pogo")
         self.assertEqual(self.prep.suggest_preset(["Heavy Metal"]), "genre/karaoke-metal")
         self.assertIsNone(self.prep.suggest_preset([], []))
+        # "Pop/Rock" is on nearly every Plex track, so it says nothing
+        self.assertIsNone(self.prep.suggest_preset(["Soft Rock"], ["Pop/Rock"]))
+        self.assertEqual(self.prep.suggest_preset(["Country-Rock"], ["Pop/Rock"]), "genre/outlaw-country-kitchen")
+        self.assertEqual(self.prep.suggest_preset(["Synth Pop"], ["Pop/Rock"]), "genre/synth-pop-dreams")
+        self.assertEqual(self.prep.suggest_preset(["Punk-Pop"]), "genre/pop-punk-nostalgia")
+        self.assertEqual(self.prep.suggest_preset(["Dance-Pop"]), "genre/brat-mode")
         self.assertEqual(self.prep.safe_dirname('AC/DC', 'What?: "x"'), "AC_DC - What__ _x_")
 
 

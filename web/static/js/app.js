@@ -1193,24 +1193,6 @@ async function pollFetchStatus(jobId, label) {
     await refreshBanks();
 }
 
-async function buildAll() {
-    toast('Building PAD_INFO.BIN + patterns...');
-    try {
-        const [padinfo, patterns] = await Promise.all([
-            api('/api/pipeline/padinfo', {method: 'POST'}),
-            api('/api/pipeline/patterns', {method: 'POST'}),
-        ]);
-        if (padinfo.ok && patterns.ok) {
-            toast('Build complete', 'success');
-        } else {
-            const message = padinfo.error || patterns.error || 'Build had errors';
-            toast(message, 'error');
-        }
-    } catch (e) {
-        toast(`Build failed: ${e.message}`, 'error');
-    }
-}
-
 async function generatePattern() {
     if (!state.currentBank) return;
 
@@ -1448,26 +1430,6 @@ async function pollPopulateJob(jobId, bankLetter, doneLabel, onDone) {
 }
 
 /* renderVibeResults and populateBankFromVibe removed — superseded by stepped workflow */
-
-async function generateDailyBank() {
-    if (!state.currentBank) return;
-    toast('Generating daily bank...');
-    try {
-        const result = await api('/api/presets/daily', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({bank: state.currentBank.letter}),
-        });
-        if (result.ok) {
-            await refreshBanks();
-            toast(`Daily bank loaded from ${result.ref}`, 'success');
-        } else {
-            toast(result.error || 'Daily bank generation failed', 'error');
-        }
-    } catch (e) {
-        toast(`Daily bank failed: ${e.message}`, 'error');
-    }
-}
 
 function showProgress(text = 'Working...', percent = 18) {
     document.getElementById('progress-bar').classList.remove('hidden');
@@ -3030,7 +2992,7 @@ function renderBlackoutPanel(b) {
     } else if (cp && cp.error) {
         retagBits.push('checkpoint unreadable');
     } else {
-        retagBits.push('no data/retag_checkpoint.json');
+        retagBits.push('no recent run');
     }
     const runBits = [];
     if (proc.smart_retag) runBits.push('smart_retag');

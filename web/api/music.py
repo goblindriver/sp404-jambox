@@ -8,11 +8,9 @@ import json
 import os
 import sys
 import threading
-import uuid
-from flask import Blueprint, jsonify, request, send_file, Response, current_app
+from flask import Blueprint, jsonify, request, send_file, current_app
 
 from api._helpers import json_object_body as _json_object_body
-from jambox_config import plex_data_dir
 
 music_bp = Blueprint('music', __name__)
 
@@ -30,10 +28,6 @@ _PLEX_RETRY_SECONDS = 60
 
 def _index_file():
     return current_app.config['MUSIC_INDEX_FILE']
-
-
-def _stems_dir():
-    return current_app.config['STEMS_DIR']
 
 
 def _parse_track_id(value):
@@ -265,95 +259,15 @@ def most_played():
 
 @music_bp.route('/music/art')
 def album_art():
-    """Proxy album art from Plex metadata store.
-
-    Plex stores album art as metadata://posters/HASH — we need to look up
-    the actual blob in the Plex blobs database or filesystem.
-    """
-    thumb = request.args.get('thumb', '')
-    if not thumb:
-        return jsonify({'error': 'No thumb parameter'}), 404
-
-    # Plex stores art in the metadata directory
-    # Format: metadata://posters/<hash>
-    # Actual file: ~/Library/Application Support/Plex Media Server/Metadata/
-    #              Artists/<hash[0]>/<hash>.bundle/Contents/_stored/<hash>
-    # But it's easier to check the blobs database
-
-    try:
-        import sqlite3
-        blobs_db = os.path.join(
-            current_app.config.get('PLEX_DATA_DIR') or plex_data_dir(),
-            "Plug-in Support", "Databases", "com.plexapp.plugins.library.blobs.db",
-        )
-        if not os.path.exists(blobs_db):
-            return jsonify({'error': 'Plex blobs database not found'}), 404
-
-        # Extract the hash from the metadata:// URL
-        # Format: metadata://posters/<hash> or tv.plex.agents.music_<hash>
-        hash_part = thumb.split('/')[-1] if '/' in thumb else thumb
-
-        uri = f"file:{blobs_db}?mode=ro"
-        conn = sqlite3.connect(uri, uri=True)
-        conn.row_factory = sqlite3.Row
-
-        try:
-            row = conn.execute("""
-                SELECT blob_data FROM blobs
-                WHERE linked_id IN (
-                    SELECT id FROM metadata_items WHERE user_thumb_url = ?
-                ) LIMIT 1
-            """, (thumb,)).fetchone()
-        finally:
-            conn.close()
-
-        if row and row['blob_data']:
-            # Detect image type from magic bytes
-            data = row['blob_data']
-            content_type = 'image/jpeg'  # default
-            if data[:4] == b'\x89PNG':
-                content_type = 'image/png'
-            elif data[:4] == b'RIFF':
-                content_type = 'image/webp'
-
-            return Response(data, mimetype=content_type,
-                            headers={'Cache-Control': 'public, max-age=86400'})
-    except Exception:
-        pass
-
-    # Fallback: try Plex metadata filesystem
-    try:
-        meta_base = os.path.realpath(os.path.join(
-            current_app.config.get('PLEX_DATA_DIR') or plex_data_dir(), "Metadata"
-        ))
-        # The hash is in the URL — sanitize to alphanumeric only
-        if 'posters/' in thumb:
-            poster_hash = thumb.split('posters/')[-1]
-        else:
-            poster_hash = thumb.split('_')[-1] if '_' in thumb else thumb
-
-        # Validate hash is alphanumeric (no path traversal)
-        import re as _re
-        if not _re.match(r'^[a-zA-Z0-9]+$', poster_hash):
-            return jsonify({'error': 'Invalid art hash'}), 404
-
-        if len(poster_hash) >= 2:
-            for sub in ['Albums', 'Artists']:
-                art_path = os.path.realpath(os.path.join(
-                    meta_base, sub,
-                    poster_hash[0],
-                    f"{poster_hash}.bundle",
-                    "Contents", "_stored", poster_hash
-                ))
-                if not art_path.startswith(meta_base):
-                    continue  # path traversal
-                if os.path.exists(art_path):
-                    return send_file(art_path, mimetype='image/jpeg',
-                                     max_age=86400)
-    except Exception:
-        pass
-
-    return jsonify({'error': 'Album art not found'}), 404
+    """Album or artist art, from the file Plex keeps on disk."""
+    plex = _get_plex()
+    path = plex.art_path(request.args.get('thumb', '')) if plex else None
+    if not path:
+        return jsonify({'error': 'Album art not found'}), 404
+    with open(path, 'rb') as handle:  # the file has no extension
+        magic = handle.read(4)
+    kind = {b'\x89PNG': 'image/png', b'RIFF': 'image/webp'}.get(magic, 'image/jpeg')
+    return send_file(path, mimetype=kind, max_age=86400)
 
 
 @music_bp.route('/music/preview/<int:track_id>')
@@ -419,7 +333,7 @@ def _run_split(job_id, track_data):
         from stem_split import (run_demucs, copy_stem_to_library, tag_stem,
                                 source_id, get_duration, save_stem_rows,
                                 STEM_TYPE_MAP)
-        from plex_client import MOOD_TO_VIBE, STYLE_TO_GENRE
+        from plex_client import STYLE_TO_GENRE
 
         import tempfile
         tmp_dir = tempfile.mkdtemp(prefix="demucs_web_")

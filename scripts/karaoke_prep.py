@@ -91,18 +91,17 @@ LOW_MOODS = {"mellow", "calm", "peaceful", "serene", "gentle", "meditative",
              "melancholy", "wistful", "tender", "intimate"}
 
 # Plex style/genre keyword → genre preset for banks D-J on karaoke night.
-# First match wins, so more specific keywords come first.
+# First match wins, so more specific keywords come first. Hyphens and spaces are the same.
 STYLE_TO_PRESET = [
     ("riot grrrl", "genre/riot-mode"),
     ("synth-punk", "genre/synth-punk-pogo"),
     ("synthpunk", "genre/synth-punk-pogo"),
-    ("synth punk", "genre/synth-punk-pogo"),
     ("coldwave", "genre/synth-punk-pogo"),
     ("new wave", "genre/synth-punk-pogo"),
     ("post-punk", "genre/synth-punk-pogo"),
     ("dance-punk", "genre/electro-sweat"),
     ("pop punk", "genre/pop-punk-nostalgia"),
-    ("pop-punk", "genre/pop-punk-nostalgia"),
+    ("punk-pop", "genre/pop-punk-nostalgia"),
     ("ska", "genre/riot-mode"),
     ("punk", "genre/riot-mode"),
     ("power metal", "genre/karaoke-metal"),
@@ -112,10 +111,10 @@ STYLE_TO_PRESET = [
     ("soul", "genre/soul-kitchen"),
     ("synth-pop", "genre/synth-pop-dreams"),
     ("synthpop", "genre/synth-pop-dreams"),
+    ("indie electronic", "genre/synth-pop-dreams"),
     ("electroclash", "genre/electroclash"),
     ("house", "genre/french-filter-house"),
     ("big beat", "genre/big-beat-blowout"),
-    ("hip hop", "genre/boom-bap-cipher"),
     ("hip-hop", "genre/boom-bap-cipher"),
     ("rap", "genre/boom-bap-cipher"),
     ("reggae", "genre/dub-cooldown"),
@@ -145,9 +144,11 @@ def infer_energy(moods):
 
 
 def suggest_preset(styles=(), genres=()):
-    haystack = " | ".join(str(s).lower() for s in list(styles or []) + list(genres or []))
+    tags = [str(s).lower().replace("-", " ") for s in list(styles or []) + list(genres or [])]
+    # Plex files most of the library under "Pop/Rock", which says nothing about the song.
+    haystack = " | ".join(t for t in tags if t != "pop/rock")
     for needle, preset in STYLE_TO_PRESET:
-        if needle in haystack:
+        if needle.replace("-", " ") in haystack:
             return preset
     return None
 
@@ -183,6 +184,20 @@ def extract_cover(audio_path, dst):
                               "-frames:v", "1", dst], capture_output=True, timeout=30)
         return res.returncode == 0 and os.path.isfile(dst) and os.path.getsize(dst) > 0
     except Exception:
+        return False
+
+
+def plex_cover(thumb, dst):
+    """Album art from Plex, for albums with none beside or inside the song. True if written."""
+    if not thumb:
+        return False
+    try:
+        from plex_client import PlexMusicDB
+        art = PlexMusicDB().art_path(thumb)
+        if art:
+            shutil.copyfile(art, dst)
+        return bool(art)
+    except Exception:  # a cover is never worth failing the song for
         return False
 
 
@@ -702,8 +717,9 @@ def prep_song(meta, *, out_root=None, model="htdemucs", refresh=False, force=Fal
     with open(os.path.join(song_dir, "lyrics.ass"), "w", encoding="utf-8") as fh:
         fh.write(ass)
 
-    if not os.path.isfile(os.path.join(song_dir, "cover.jpg")):
-        extract_cover(audio_path, os.path.join(song_dir, "cover.jpg"))
+    cover = os.path.join(song_dir, "cover.jpg")
+    if not os.path.isfile(cover) and not extract_cover(audio_path, cover):
+        plex_cover(meta.get("album_thumb"), cover)
 
     choruses = karaoke_lyrics.find_choruses(lines)
     sung = [ln.t for ln in lines if ln.text.strip()]
@@ -820,6 +836,7 @@ def rebuild_index(out_root=None):
                 "duration_s": data.get("duration_s"),
                 "energy": data.get("energy"),
                 "has_lyrics": data.get("has_lyrics"),
+                "has_cover": os.path.isfile(os.path.join(song_dir, "cover.jpg")),
                 "has_guide": os.path.isfile(os.path.join(song_dir, "guide.flac")),
                 "has_backing_vocals": os.path.isfile(os.path.join(song_dir, "backing_bv.flac")),
                 "has_video": bool(data.get("video")) and os.path.isfile(
