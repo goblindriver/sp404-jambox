@@ -26,7 +26,7 @@ This project is worked on by multiple Claude agents coordinated by the user:
 ## Key Paths
 - **Repo**: `/Users/jasongronvold/Projects/SP-404SX/sp404-jambox/`
 - **SD card mount**: `/Volumes/SP-404SX`
-- **Sample library**: `~/Music/SP404-Sample-Library/` (~22,700 live samples after dedup + curation)
+- **Sample library**: `~/Music/SP404-Sample-Library/` (~23,200 live samples after dedup + curation)
 - **Tag database**: `~/Music/SP404-Sample-Library/_tags.json`
 - **Raw downloads archive**: `~/Music/SP404-Sample-Library/_RAW-DOWNLOADS/`
 - **Bank config**: `bank_config.yaml` (defines all banks, pads, BPM, key)
@@ -367,7 +367,7 @@ Local-first creative tools. Status shown in the Power Button UI dashboard.
 ### Smart Retag (LLM-Powered Library Intelligence) — COMPLETE
 The full pass finished 2026-11-01: every file has librosa features and LLM tags (`sonic_description`, `quality_score`, `type_code`, `vibe`, `texture`, `genre`, `energy`, `instrument_hint`), with vocabularies enforced against `scripts/tag_vocab.py`.
 
-**Library state, measured 2026-12-28:** 22,738 live samples, plus 1,603 in `_QUARANTINE` that keep their tag rows but are never fetched (24,341 rows in all).
+**Library state, measured 2026-12-28:** 23,174 live samples, plus 1,167 in `_QUARANTINE` that keep their tag rows but are never fetched (24,341 rows in all).
 
 | Dimension | Coverage of all rows |
 |-----------|----------------------|
@@ -378,7 +378,7 @@ The full pass finished 2026-11-01: every file has librosa features and LLM tags 
 | `instrument_hint` | 75% |
 | `bpm` | 71% (many one-shots have none, which is right) |
 
-Every live sample has a CLAP embedding, so library search goes by sound first and by filename only as a fallback. Live quality scores: 807 fives, 17,886 fours, 4,045 threes; ones and twos go to `_QUARANTINE`.
+Every live sample has a CLAP embedding, so library search goes by sound first and by filename only as a fallback. Live quality scores: 807 fives, 17,886 fours, 4,481 threes; ones and twos go to `_QUARANTINE`. The retag prompt favours warm, vintage sounds, so 436 modern loops and hits it had scored 2 for style were restored as threes on 2026-12-28 (`quality_source: user`, listed in `_QUARANTINE/restored-20261228.jsonl`).
 
 **Architecture:** CLI batch tool (`scripts/smart_retag.py`) for bulk pass, inline in ingest pipeline for new files, webapp for monitoring + review only. Training stays standalone CLI.
 
