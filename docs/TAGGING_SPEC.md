@@ -511,7 +511,7 @@ Tags exist to serve one purpose: getting the right sample onto the right pad for
 
 ### Why Mono
 
-The SP-404A plays mono samples. Stereo files work but are converted to mono on playback, which can cause phase cancellation on wide-panned sources. All samples are converted to mono during the fetch pipeline (`ffmpeg -ac 1`). Tags don't need to account for stereo width — it doesn't survive the hardware.
+The SP-404A plays stereo samples too, but each one uses two voices: 12 mono or 6 stereo at once, and only 4 mono or 2 stereo while resampling (Reference Manual p. 11). Mono keeps the voices free and halves the file size, so the fetch pipeline converts every library sample to mono (`ffmpeg -ac 1`). Tags don't need to account for stereo width. Karaoke song pads are the exception and stay stereo.
 
 ### Why 16-bit/44.1kHz
 

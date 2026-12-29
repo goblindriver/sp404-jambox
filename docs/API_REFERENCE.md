@@ -597,6 +597,86 @@
 
 ---
 
+## Karaoke
+
+Changes (`POST`, `PUT`) need the header `X-Jambox-Client: 1`, like the rest of the API. `{name}` is a song's folder name, `Artist - Title`. How the pieces fit together: [KARAOKE_GUIDE.md](KARAOKE_GUIDE.md).
+
+### GET /api/karaoke/status
+**Response:** `{ ok, karaoke_dir, songs: int, tools, capabilities, drop_pads, drop_bank }`
+**Notes:** What this machine can do (separators, Plex, video) and how many songs are prepped
+
+### GET /api/karaoke/songs
+**Response:** `{ ok, songs: [...] }`
+**Notes:** Every prepped song. Rebuilds `_index.json`
+
+### GET /api/karaoke/song/{name}
+**Response:** `{ ok, dir, song, lyrics: [{t, text}], plain_lyrics, has_guide, has_backing_bv, has_cover, has_video }`
+**Notes:** `song` is the song's `song.json`
+
+### GET /api/karaoke/audio/{name}/{kind}
+**Params:** `kind`: `backing`, `backing_bv` (backing vocals kept) or `guide` (the original vocal)
+**Response:** FLAC, with range requests
+
+### GET /api/karaoke/cover/{name}
+**Response:** JPEG
+
+### GET /api/karaoke/playlists
+**Response:** `{ ok, playlists }`, or 503 without Plex
+
+### POST /api/karaoke/prep
+**Params:** one of `{ playlist }`, `{ track_id }`, `{ track_ids: [] }`, `{ file_path }`, `{ dir }` (prep a song again). Optional: `model` (`htdemucs`, `htdemucs_ft`, `karaoke-gen`), `refresh`, `force`, `videos`, `revideo`; `artist`, `title`, `album` with a `file_path`
+**Response:** a job id for `prep-status`. 409 while another prep runs
+**Notes:** `file_path` must be under the karaoke folder, the sample library, downloads, or `SP404_KARAOKE_SOURCES`; anything else is 403
+
+### POST /api/karaoke/upload
+**Params:** multipart `file` (flac, wav, aiff, mp3, m4a, ogg), optional `artist`, `title`, `album`, `model`, `videos`
+**Response:** as `prep`
+**Notes:** The file is kept under `_sources` in the karaoke folder
+
+### GET /api/karaoke/prep-status/{job_id}
+**Response:** `{ ok, status, ... }`, with the error when a job failed
+
+### PUT /api/karaoke/song/{name}/drops
+**Params:** `{ drops: [{t, bank, pad, vel, label}], locked?: bool, preset?: string }`
+**Response:** `{ ok, drops, drops_locked }`
+**Notes:** Saving locks the sheet unless `locked` is false, so a later prep keeps it
+
+### PUT /api/karaoke/song/{name}/mix
+**Params:** `{ mix: "bv" | "dry" }`
+**Notes:** The mix to sing to, and the one that goes on the card
+
+### POST /api/karaoke/song/{name}/redraft
+**Notes:** Throws away edits and drafts the drop sheet again
+
+### GET /api/karaoke/card
+**Response:** `{ ok, songs }`: the songs on the card template, with their pads
+
+### POST /api/karaoke/card/plan
+**Params:** `{ songs: [folder names], bank: "C"-"J", layout: "strips" | "pads" }`
+**Response:** `{ ok, songs: [{dir, pads}], replaces: [{bank, name, pads}], cleared }`
+**Notes:** A preview. Writes nothing
+
+### POST /api/karaoke/card
+**Params:** same as `card/plan`
+**Response:** `{ ok, job_id, total }`. 409 while a fetch or another build runs, 503 without ffmpeg
+**Notes:** Replaces the songs already on the template and leaves its other pads. Export afterwards
+
+### GET /api/karaoke/card-status/{job_id}
+**Response:** `{ ok, status, index, total, current, log, error? }`
+
+### GET /api/karaoke/songbook
+**Response:** An HTML page to print: songs by artist, with pads, key, BPM and length
+
+### GET /api/karaoke/set-plan
+**Response:** `{ ok, plan: [{bank, preset}], song_banks }`
+**Notes:** What `load-set` would load. `song_banks` hold songs and are kept
+
+### POST /api/karaoke/load-set
+**Response:** `{ ok, loaded, errors, backup, song_banks }`
+**Notes:** Copies `bank_config.yaml` first, then loads the karaoke-night banks. Fetch and export afterwards
+
+---
+
 ## Sets (Not Yet Implemented)
 
 The following endpoints are planned but not yet wired up in the Flask routes. Set management currently happens through the preset system and `bank_config.yaml`.

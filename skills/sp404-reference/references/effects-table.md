@@ -1,80 +1,58 @@
-# SP-404A Effects Reference
+# SP-404A effects reference
 
-All 29 built-in effects with knob assignments and suggested use cases.
+All 29 effects, with the knob assignments from the *SP-404A Reference Manual*, p. 42–44 (`docs/hardware/SP-404A_Reference_eng01_W.pdf`). One effect runs at a time; stack them by resampling.
 
-## Effects by Category
+`*` = held back by Effect Limit mode (SHIFT + pad 8). `~` = follows the tempo of the longest sample it is applied to, or of the pattern if one is playing.
 
-### Dynamics & Tone
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 1 | Compressor | Threshold | Ratio | Gain | Punching up drums, bus glue |
-| 2 | Limiter | Threshold | Release | Gain | Preventing clipping |
-| 3 | EQ | Low | Mid | High | Tone shaping |
-| 4 | Filter | Cutoff | Resonance | Type | Sweeps, bass isolation |
-| 5 | Drive | Gain | Tone | Level | Grit, distortion |
+## Effects with their own button
 
-### Time-Based
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 6 | Delay | Time | Feedback | Level | Dub echoes, space |
-| 7 | Reverb | Size | Tone | Level | Depth, ambient washes |
-| 8 | Chorus | Rate | Depth | Level | Width, detuning |
-| 9 | Flanger | Rate | Depth | Feedback | Jet sweeps, metallic |
-| 10 | Phaser | Rate | Depth | Feedback | Sweeping, psychedelic |
+| Effect | CTRL 1 | CTRL 2 | CTRL 3 | Good for |
+|---|---|---|---|---|
+| Filter + Drive | Cutoff | Resonance* | Drive* | Low-pass sweeps, warmth, builds |
+| Voice Trans | Formant | Effect level | Direct level | Changing a voice's character |
+| Delay ~ | Time (1/32 to whole note) | Feedback* | Balance | Dub throws, space |
+| Isolator | Low* | Mid* | High* | Breakdowns, mixing by ear |
+| DJFX Looper | Length* | Speed (left = backward, 12 o'clock = stopped) | Loop on/off | Stutters, scratches, tape stops |
 
-### Lo-Fi & Character
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 11 | Vinyl Sim | Noise | Wow/Flutter | Tone | Classic SP-404 warmth |
-| 12 | Lo-Fi | Bit Depth | Sample Rate | Level | Bitcrushed textures |
-| 13 | Ring Mod | Frequency | Balance | Level | Metallic, alien sounds |
-| 14 | Pitch | Pitch | Fine | — | Tuning, chipmunk, slowed |
+## MFX 1–24
 
-### Performance
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 15 | Isolator | Low | Mid | High | Live mixing, frequency cuts |
-| 16 | DJFX Looper | Loop Length | — | — | Glitch, stutter, live chops |
-| 17 | Slicer | Speed | Pattern | Depth | Rhythmic gating |
-| 18 | Tremolo | Rate | Depth | — | Amplitude modulation |
-| 19 | Wah | Frequency | Depth | — | Funky sweeps |
+Hold **MFX** and turn CTRL 3, or hold **MFX** and press pad 1–12 for MFX 1–12. Hold **MFX + DJFX LOOPER** and press pad 1–12 for MFX 13–24.
 
-### Spatial & Special
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 20 | Voice Trans | Pitch | Formant | — | Vocal manipulation |
-| 21 | Auto Pan | Rate | Depth | — | Stereo movement |
-| 22 | Grain Shifter | Size | Pitch | Mix | Granular textures |
-| 23 | Tape Echo | Speed | Feedback | Level | Warm analog echo |
-| 24 | Radio Tuning | Frequency | Static | — | AM/FM radio simulation |
+| # | Effect | CTRL 1 | CTRL 2 | CTRL 3 | Good for |
+|---|---|---|---|---|---|
+| 1 | Reverb | Time | Tone | Balance | Depth, washes, snares |
+| 2 | Tape Echo | Rate | Intensity* | Balance | Warm repeats, dub |
+| 3 | Chorus | Depth | Rate | Balance | Width on keys and pads |
+| 4 | Flanger | Depth | Rate | Feedback* | Jet sweeps. MFX + CTRL 1 sets the balance |
+| 5 | Phaser | Depth* | Rate | Manual | Movement on pads, hats. MFX + CTRL 1 sets the balance |
+| 6 | Tremolo/Pan | Depth | Rate | Waveform (left = tremolo, right = pan) | Pulse, stereo movement |
+| 7 | Distortion | Drive* | Tone* | Level* | Hard grit |
+| 8 | Overdrive | Drive* | Tone* | Level* | Mild grit |
+| 9 | Fuzz | Drive* | Tone* | Level* | Thick, buzzy bass and leads |
+| 10 | Wah | Peak | Rate | Manual | Funk loops |
+| 11 | Octave | −2 octaves | −1 octave | Direct level | Weight under a thin bass |
+| 12 | Compressor | Sustain | Attack* (release when Effect Limit is on) | Level* | Glue, pump, punch |
+| 13 | Equalizer | Low* | Mid* | High* | Tone shaping |
+| 14 | Bit Crash | Sample rate | Bit* | Filter | Crushed drums and leads |
+| 15 | Noise Gen | White noise (hiss) | Disc noise (pops) | Hum noise | Beds of dirt |
+| 16 | Vinyl Sim | Frequency range | Noise level | Wow/flutter | The dusty-record sound |
+| 17 | Radio Tuning | Detune | Noise level | Balance | Intros, breakdowns |
+| 18 | Slicer + Flanger ~ | Timing pattern (P01–P16) | Rate (1/32 to one bar) | Feedback* | Turning a pad into a rhythm |
+| 19 | Ring Mod | Frequency* | Sens* | Balance | Metallic, atonal |
+| 20 | Chromatic PS | Pitch 1 (±1 octave) | Pitch 2 (±1 octave) | Balance | Two-note harmonies, retuning |
+| 21 | Pitch | Pitch | Feedback* | Balance | Slides, chipmunk, slowed |
+| 22 | C. Canceler | L–R balance | Low boost | High boost | Removing a centred vocal from a stereo source |
+| 23 | Subsonic | Pitch | Threshold | Balance | A sine sub under a kick |
+| 24 | BPM Looper ~ | Length* | Timing (off, 1–8) | Loop on/off | Repeats that land on the beat |
 
-### Combination
-| # | Effect | Ctrl 1 | Ctrl 2 | Ctrl 3 | Best For |
-|---|--------|--------|--------|--------|----------|
-| 25 | Comp + Dist | Threshold | Drive | Level | Aggressive punch |
-| 26 | Filter + Drive | Cutoff | Drive | Resonance | Building intensity |
-| 27 | Delay + Reverb | Delay Time | Reverb Size | Mix | Lush ambient space |
-| 28 | Looper + Reverb | Loop Length | Reverb Size | Mix | Glitchy atmospheres |
-| 29 | Subsonic | Low Boost | Tone | Level | Sub bass enhancement |
+The machine has no limiter, auto pan, grain shifter, or combined delay-and-reverb effect. An earlier version of this table listed them by mistake.
 
-## Effect Pairing Suggestions
+The **LO-FI** button is not an effect. It changes how one sample plays back (p. 12), and it works alongside any effect.
 
-### For Drums
-- Compressor → light ratio for punch
-- Vinyl Sim → low settings for warmth without mud
-- Drive → subtle for crunch on snares
+## Choosing one
 
-### For Melodic Content
-- Filter → automate cutoff for movement
-- Chorus → subtle for width
-- Delay → tempo-synced for rhythmic interest
-
-### For Transitions
-- Isolator → sweep frequencies for builds/drops
-- DJFX Looper → stutter into the next section
-- Reverb → long tail, then cut for dramatic silence
-
-### For Ambient/Texture
-- Grain Shifter → stretch and mangle pads
-- Tape Echo → warm repeating patterns
-- Delay + Reverb combo → washy atmospheric layers
+- **Drums:** Compressor for punch, Vinyl Sim or Bit Crash for age, Subsonic for a weak kick.
+- **Melodic loops:** Filter + Drive for movement, Chorus for width, Delay in time.
+- **Transitions:** Isolator to take the bass out, DJFX Looper for a stutter into the next part, Reverb turned up and then cut.
+- **Ambient:** Reverb first, resample, then Tape Echo.
+- **Rows to rehearse:** see the pocket book, [`docs/pocket-book.html`](../../../docs/pocket-book.html).

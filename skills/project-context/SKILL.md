@@ -75,7 +75,7 @@ Audio files (samples, packs) arriving in `~/Downloads/` are ingested via `script
 
 ## Audio Format (CRITICAL)
 
-All output WAVs MUST be: **16-bit / 44.1kHz / Mono / PCM (uncompressed)**
+All output WAVs MUST be: **16-bit / 44.1kHz / PCM (uncompressed)**, mono for library samples (karaoke song pads are stereo)
 
 Convert with: `ffmpeg -y -i input -ar 44100 -ac 1 -sample_fmt s16 -c:a pcm_s16le output.WAV`
 
