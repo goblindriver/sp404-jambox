@@ -51,6 +51,7 @@ See [docs/DEPLOYMENT_RUNBOOK.md](docs/DEPLOYMENT_RUNBOOK.md) for the full step-b
 - Drag-and-drop from library sidebar onto pads
 - Preset browser with 22+ genre presets
 - Personal music integration (Plex-powered, 33K+ tracks)
+- Karaoke: vocal removal, lyrics, drop sheets, and songs on the sampler's own pads
 - Pipeline controls: Fetch, Build, Deploy, Watch, Retag
 - SD card status with one-click deploy and eject
 
@@ -74,7 +75,9 @@ All local-first, no cloud required:
 | [CLAUDE.md](CLAUDE.md) | Full project context for agents and contributors |
 | [docs/TAGGING_SPEC.md](docs/TAGGING_SPEC.md) | Tag vocabulary, dimensions, quality rubric |
 | [docs/DEPLOYMENT_RUNBOOK.md](docs/DEPLOYMENT_RUNBOOK.md) | Complete build-to-card workflow |
-| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | All 78 API endpoints |
+| [docs/KARAOKE_GUIDE.md](docs/KARAOKE_GUIDE.md) | Karaoke: prep songs, put them on the 404, run the night |
+| [docs/pocket-book.html](docs/pocket-book.html) | SP-404A pocket book: every button and effect, recipes, kits, ideas |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | The web API |
 | [docs/SP404_ECOSYSTEM_RESEARCH.md](docs/SP404_ECOSYSTEM_RESEARCH.md) | Research index |
 | [docs/SMART_RETAG_SPEC.md](docs/SMART_RETAG_SPEC.md) | LLM retag system prompt and config |
 

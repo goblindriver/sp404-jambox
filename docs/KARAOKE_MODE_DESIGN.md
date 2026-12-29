@@ -1,6 +1,8 @@
-# Creative Karaoke Mode — Design (not built)
+# Creative Karaoke Mode — Design
 
-_Drafted 2026-10-30 for GOBLINDRIVER (the shed "toy" PC). Status: **design only** — nothing installed, no code written. Hardware facts come from COPS (`nodes/av-shed-rig`, `nodes/av-numark-m6`, `nodes/av-roland-sp404a`, `nodes/net-dev-crtchain`, `runbooks/shed-party-rig.md`) and the SP-404A Reference Manual p. 47–48 (`docs/hardware/`)._
+> **Built since this was written.** Song prep, the Karaoke screen, the deck, music videos, drop sheets, the karaoke bank set, and songs on the 404's own pads all exist. To use them, read [KARAOKE_GUIDE.md](KARAOKE_GUIDE.md). This page is kept for the reasoning; it isn't updated, and the guide wins where they differ. Not built: recording takes, drop sheets written by a language model, and the scored game mode.
+
+_Drafted 2026-10-30 for GOBLINDRIVER (the shed "toy" PC). It described work that hadn't started. Hardware facts come from COPS (`nodes/av-shed-rig`, `nodes/av-numark-m6`, `nodes/av-roland-sp404a`, `nodes/net-dev-crtchain`, `runbooks/shed-party-rig.md`) and the SP-404A Reference Manual p. 47–48 (`docs/hardware/`)._
 
 ## The idea
 

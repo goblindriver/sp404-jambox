@@ -9,8 +9,8 @@ version: 0.2.0
 ## Hardware Constraints
 
 - **10 banks** (A through J), **12 pads per bank** = 120 total pad slots
-- Banks A-B are **internal memory** — survive SD card swaps. Put always-need-it sounds here.
-- Banks C-J live on the SD card — use for genre-specific or session-specific content.
+- Put always-need-it sounds in banks A-B, on every card. Use C-J for genre-specific or session-specific content.
+- All ten banks are stored on the SD card per Roland's manual (p. 35 and 49). Older project notes call A-B internal memory; not checked on the unit yet.
 - **Sub Pad** is a hardware retrigger button (rapid-repeat of last-pressed pad for rolls/fills). It is NOT a sample slot.
 - File naming on card: `{BANK_LETTER}0000{PAD_NUMBER}.WAV` in `ROLAND/SP-404SX/SMPL/`
 
@@ -46,14 +46,14 @@ Default set keys (Am, Dm, Em, F, G) are diatonic to C major — everything harmo
 ### Tempo Design
 112/120/128/130 BPM cluster — all mix cleanly. Outliers (90, 98, 100, 108) provide deliberate gear changes.
 
-## Internal Memory Strategy
+## Always-There Banks
 
-Banks A-B survive SD card swaps. Use for:
+Put these in A-B on every card:
 - Core drum kit that you always want
 - Essential transitions and utility sounds
 - Your personal signature samples
 
-Banks C-J change with the card — use for genre-specific or session-specific content.
+Use C-J for genre-specific or session-specific content.
 
 ## Preset System
 

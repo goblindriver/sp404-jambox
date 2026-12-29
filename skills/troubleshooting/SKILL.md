@@ -143,6 +143,6 @@ ffprobe -v quiet -print_format json -show_streams output.WAV
 Verify: 44100 Hz, 1 channel, s16 (16-bit), pcm_s16le codec.
 
 **Fix:**
-- All output WAVs must be: 16-bit / 44.1kHz / Mono / PCM
+- All output WAVs must be: 16-bit / 44.1kHz / PCM, mono for library samples (karaoke song pads are stereo)
 - Convert with: `ffmpeg -y -i input -ar 44100 -ac 1 -sample_fmt s16 -c:a pcm_s16le output.WAV`
 - ffmpeg is at `/opt/homebrew/bin/ffmpeg` — all scripts use absolute paths

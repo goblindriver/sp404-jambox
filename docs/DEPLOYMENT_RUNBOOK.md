@@ -34,7 +34,7 @@ Open the web UI → click a bank tab → Bank Edit Modal → set name, BPM, key,
 **Option C — Use a preset per bank:**
 Preset Browser → search/filter → drag a preset onto a bank tab. Mix and match presets across banks.
 
-**Verify:** Each bank you want to populate has a name, BPM, and key set. Banks A and B are internal memory on the SP-404A and survive SD card swaps — use them for your most essential sounds or leave A empty for live resampling.
+**Verify:** Each bank you want to populate has a name, BPM, and key set. Use A and B for your most essential sounds, or leave A empty for live resampling. Roland's manual says all ten banks are stored on the SD card (p. 35 and 49), so put them on every card.
 
 ---
 
@@ -65,6 +65,8 @@ Or terminal: `python scripts/fetch_samples.py`
 `python scripts/fetch_samples.py --bank d --pad 1`
 
 The scoring engine matches each pad description against the tag database, picks the best candidate, converts it to 16-bit/44.1kHz/mono WAV with the RLND header chunk, and places it in the staging directory.
+
+Pads that hold karaoke songs are skipped (see [KARAOKE_GUIDE.md](KARAOKE_GUIDE.md)).
 
 **Verify:**
 - Check the web UI pad grid — populated pads show a filename and score
@@ -97,7 +99,7 @@ sd-card-template/ROLAND/SP-404SX/
     └── PTN00001.BIN ... (if patterns generated)
 ```
 
-All WAV files should be 16-bit/44.1kHz/mono. Quick check:
+All WAV files should be 16-bit/44.1kHz, mono for library samples and stereo for karaoke songs. Quick check:
 ```bash
 file sd-card-template/ROLAND/SP-404SX/SMPL/C0000001.WAV
 # Should show: RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 44100 Hz
@@ -126,7 +128,7 @@ This copies the staging directory to the SD card, preserving the ROLAND/SP-404SX
 
 1. Power off the SP-404A
 2. Insert the SD card
-3. Power on while holding the appropriate bank button to verify samples loaded
+3. Power on. Don't hold any buttons: holding one while powering on opens a setting (BANK A/F is Auto Off, for example)
 4. Step through each bank, tapping pads 1–12 to confirm:
    - Correct sample plays on each pad
    - Loop pads loop correctly (not one-shotting)
@@ -143,7 +145,7 @@ This copies the staging directory to the SD card, preserving the ROLAND/SP-404SX
 | Loop doesn't loop | PAD_INFO.BIN has wrong mode | Check playability tag, re-run gen_padinfo |
 | Wrong sample on pad | Filename mismatch | Check pad numbering — `G0000007.WAV` = Bank G, Pad 7 |
 | All pads silent | SD card not FAT32 | Reformat as FAT32 (not exFAT, not NTFS) |
-| Banks A/B empty | A/B are internal memory | Banks A–B are stored in the SP-404's internal memory, not on the SD card. Load them via the hardware's own sample import function, or accept that SD card deploy only covers Banks C–J. |
+| Banks A/B empty | Their WAVs or PAD_INFO records didn't reach the card | Check that `SMPL/` on the card holds `A00000xx.WAV` and `B00000xx.WAV`, then export again. Roland's manual stores all ten banks there (p. 35). |
 
 ---
 

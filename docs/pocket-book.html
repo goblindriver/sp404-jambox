@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SP-404A pocket book</title>
+<meta name="claude:search" content="A quick reference and ideas book for the Roland SP-404A sampler. Tap any button or pad on a drawn front panel to see what it does, look up all 29 effects and their knobs, follow resampling recipes, borrow 12-pad kit layouts, run a karaoke night, and deal an idea card when stuck. Bold orange and charcoal, made for a phone beside the sampler or for printing. Also: cheat sheet, manual, button combos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#211f1e);--ink:light-dark(#1f1d1c,#f4f1ee);--soft:light-dark(#5d5753,#beb6b0);--line:light-dark(#d9d4d0,#46413e);
+--or:#ff8a1f;--or2:light-dark(#ffd9b3,#5a3414);--coal:#2a2726;--red:light-dark(#c4210f,#ff6b57);--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+section,header,footer,nav{padding-inline:max(16px,calc((100vw - 1180px)/2))}
+section{padding-block:clamp(32px,5vw,60px)}
+h1,h2,h3{font-family:var(--cond);line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,52px);font-weight:700}
+h2{font-size:clamp(30px,4vw,40px);font-weight:700;margin-bottom:10px}
+h3{font-size:22px;font-weight:600}
+p{margin:8px 0;max-width:66ch}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+kbd{font:600 15px/1.35 var(--cond);background:light-dark(#2a2726,#57504c);color:#fff;border-radius:4px;padding:2px 6px;white-space:nowrap;display:inline-block}
+small{font-size:14px;color:var(--soft)}
+.orange{background:var(--or);color:#1f1d1c}
+.coal{background:var(--coal);color:#f7f3f0;--soft:#c9c0ba;--line:#55504c;--red:#ff7a66}
+.coal kbd{background:#f7f3f0;color:#1f1d1c}
+.orange small{color:#1f1d1c}.orange kbd{background:#2a2726}
+
+header{display:grid;gap:8px 40px;padding-block:28px 40px}
+.say{background:var(--coal);color:#fff;border-radius:10px;padding:14px 16px;min-height:142px}
+.say h3{font-size:30px}.say p{margin:6px 0 0;font-size:18px}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.modes button{min-height:44px;padding:0 14px;border:2px solid #1f1d1c;background:none;border-radius:8px;font:600 17px var(--cond)}
+.modes button[aria-pressed=true]{background:#1f1d1c;color:#fff}
+.sp{width:100%;max-width:440px;justify-self:center;background:linear-gradient(#8d8a88,#747170);border-radius:12px;padding:12px;display:grid;gap:8px;box-shadow:inset 0 2px 0 #b5b2b0,inset 0 -3px 0 #55524f,10px 12px 0 #d96b08;color:#fff;font:600 13px/1.1 var(--cond)}
+.sp button{border:0;padding:0;font:inherit}
+.name{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.name b{font-size:24px;font-weight:700}
+.row{display:grid;gap:4px}
+.knobs{grid-template-columns:repeat(4,1fr);text-align:center}
+.knobs i{display:block;width:46px;height:46px;margin:4px auto;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f2f0ee,#a9a5a2 70%);border:5px solid #3b3836}
+.knobs i::after{content:"";display:block;width:4px;height:14px;margin:2px auto;background:#3b3836;border-radius:2px}
+.knobs span{display:block;min-height:43px;font-size:14px}
+.dial{grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:8px}
+.dial div{display:grid;gap:5px}
+.dial button{min-height:44px;background:#efecea;color:#1f1d1c;border-radius:8px}
+.led{background:#1d1a19;border:8px solid #5a5654;border-radius:50%;aspect-ratio:1;place-content:center;text-align:center;padding:4px}
+.led b{color:#ff4a33;font-size:21px;line-height:1.05;overflow-wrap:anywhere}
+.keys button{min-height:44px;background:#efecea;color:#1f1d1c;border-radius:4px;box-shadow:0 2px 0 #4c4846;font-size:12px}
+.r1{grid-template-columns:repeat(6,1fr)}.r2{grid-template-columns:.8fr .8fr 1.5fr .9fr 1.1fr .9fr .9fr 1.3fr}.r3{grid-template-columns:1.3fr 1.3fr 1fr repeat(5,.8fr) 1.1fr}
+.pads{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.pads button{aspect-ratio:1;background:#34302f;border:2px solid #cfcac7;border-radius:5px;padding:4px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:13px;overflow:hidden}
+.pads button b{font-size:15px}
+.pads .side{background:#efecea;color:#1f1d1c;border-color:#efecea;justify-content:center;text-align:center}
+.sp button[aria-pressed=true]{background:#e2341d;color:#fff;border-color:#fff}
+@media(min-width:680px){header{grid-template-columns:minmax(0,1fr) minmax(330px,440px);align-items:center;padding-block:40px 52px}.say{padding:20px 24px;min-height:190px}.say h3{font-size:36px}.say p{font-size:20px}.sp{grid-column:2;grid-row:1}}
+
+nav{display:flex;gap:22px;overflow-x:auto;background:var(--coal);color:#fff;font:600 18px var(--cond)}
+nav a{flex:none;padding:12px 0;text-decoration:none}nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+
+.cols{columns:330px;column-gap:44px;margin-top:20px}
+.cols>div{break-inside:avoid;margin-bottom:28px}
+dl{margin:8px 0 0}
+dl>div{border-top:1px solid var(--line);padding:8px 0}
+dt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:500 16px var(--cond)}
+dd{margin:3px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px;line-height:1.35}
+th{text-align:left;font:600 17px var(--cond);border-bottom:2px solid currentColor;padding:6px 10px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td b{font:600 19px/1.1 var(--cond)}
+td i{font-style:normal;color:var(--red);font-weight:600}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 28px;margin:20px 0 34px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;border-top:4px solid var(--or);padding-top:8px}
+.steps li::before{content:counter(s);display:block;font:700 34px/1 var(--cond);margin-bottom:4px}
+.chain{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:4px 28px}
+.chain ol{display:flex;flex-wrap:wrap;gap:6px 22px;list-style:none;margin:4px 0;padding:0}
+.chain li{background:var(--or);color:#1f1d1c;font:600 17px var(--cond);padding:5px 10px;border-radius:5px;position:relative}
+.chain li:not(:last-child)::after{content:"\2192";position:absolute;right:-19px;color:var(--ink)}
+.chain p{margin:2px 0}
+@media(min-width:760px){.chain{grid-template-columns:180px minmax(0,1.1fr) minmax(0,1fr);align-items:center}}
+
+.kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:32px 28px;margin-top:22px}
+.kit div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+.kit span{background:var(--or);color:#1f1d1c;border-radius:4px;min-height:54px;padding:5px;font:600 14px/1.1 var(--cond);display:flex;align-items:end}
+.kit .h{background:#1f1d1c;color:#fff}.kit .v{background:#fff;color:#1f1d1c;box-shadow:inset 0 0 0 2px #1f1d1c}
+.orange .kit span{background:#ffc68c}.orange .kit .h{background:#1f1d1c}.orange .kit .v{background:#fff}
+
+.deal{display:grid;gap:16px;margin:18px 0 26px}
+.card{background:var(--or);color:#1f1d1c;border-radius:12px;padding:24px;font:600 clamp(26px,4vw,38px)/1.12 var(--cond);min-height:170px;display:flex;align-items:center;text-wrap:balance}
+.deal button{justify-self:start;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#e2341d;color:#fff;font:600 20px var(--cond)}
+.ideas{columns:300px;column-gap:40px;margin:0;padding:0;list-style:none}
+.ideas li{break-inside:avoid;border-top:1px solid var(--line);padding:8px 0}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:30px 36px;margin-top:20px}
+.recs strong{font-family:var(--cond);font-size:18px;font-weight:600;color:var(--red)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:18px 0 26px}
+.strip div{background:var(--coal);color:#fff;border-radius:8px;padding:14px;min-height:150px}
+.strip b{display:block;font:700 34px/1 var(--cond);color:var(--or);margin-bottom:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:28px 44px}
+ul{padding-left:20px;margin:8px 0}li{margin:4px 0}
+footer{padding-block:28px;font-size:15px}
+
+@media(max-width:420px){.sp{padding:8px}.pads{grid-template-columns:repeat(4,1fr) .7fr}.pads button{padding:3px 2px;font-size:12px}.pads .side{aspect-ratio:auto}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}}
+@media print{:root{color-scheme:light}nav,.modes,.say,.deal,.sp{display:none}header,section{padding:12px 0;display:block}.coal,.orange{background:none;color:#000;--soft:#444;--line:#bbb}body{font-size:11pt}*{print-color-adjust:exact}tr,.kit,.chain,.recs>div{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="orange">
+  <div>
+    <h1>SP-404A pocket book</h1>
+    <p>Every button, every effect, and something to try next. Tap the panel: the pads change with what you're holding down.</p>
+    <div class="modes" id="modes" role="group" aria-label="What the pads show"></div>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
+  <div class="sp" id="sp">
+    <div class="name"><b>SP-404A</b><span>front panel</span></div>
+    <div class="row knobs" id="knobs"></div>
+    <div class="row dial">
+      <div id="fxl"></div>
+      <div class="led"><b id="led"></b></div>
+      <div id="fxr"></div>
+    </div>
+    <div class="row keys r1" id="r1"></div>
+    <div class="row keys r2" id="r2"></div>
+    <div class="row keys r3" id="r3"></div>
+    <div class="row pads" id="pads"></div>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#moves">Button moves</a><a href="#effects">Effects</a><a href="#resample">Resampling</a><a href="#kits">Kits</a><a href="#ideas">Ideas</a><a href="#records">Records</a><a href="#breaks">Breaks</a><a href="#karaoke">Karaoke</a><a href="#trouble">Trouble</a><a href="#sources">Sources</a>
+</nav>
+
+<section id="moves">
+  <h2>Button moves worth knowing by heart</h2>
+  <p>A plus means hold the first and press the second. Page numbers are the SP-404A Reference Manual's.</p>
+  <div class="cols" id="combos"></div>
+</section>
+
+<section id="effects" class="coal">
+  <h2>29 effects, one at a time</h2>
+  <p>To stack effects, resample. A star marks a knob that Effect Limit (<kbd>SHIFT</kbd> + <kbd>8</kbd>) holds back. "In time" means the effect follows the longest sample it's on, or the pattern if one is playing.</p>
+  <table class="stack"><thead><tr><th>Effect</th><th>CTRL 1</th><th>CTRL 2</th><th>CTRL 3</th><th>Reach for it</th></tr></thead><tbody id="fxt"></tbody></table>
+  <p><small>Flanger and Phaser: MFX + CTRL 1 sets the balance. LO-FI isn't an effect; it's a setting on each pad and works alongside any of these. Reference Manual p. 13 and 42&ndash;44.</small></p>
+</section>
+
+<section id="resample">
+  <h2>Resampling is how you stack sounds</h2>
+  <p>Print an effect into a new pad, then do it again. The original stays put, because the 404 only records onto an empty pad.</p>
+  <ol class="steps">
+    <li>Turn the effect on and set its knobs. CTRL 3 stops being an effect knob in the next step.</li>
+    <li>Press <kbd>RESAMPLE</kbd>. Play the sample and set the level with CTRL 3. Back off if the display lights red.</li>
+    <li>Press <kbd>REC</kbd>, then an empty pad, then <kbd>REC</kbd> again.</li>
+    <li>Hit the source pad. Recording starts with it.</li>
+    <li>Press <kbd>REC</kbd> to stop. Wait for the tail if there's reverb or delay on it.</li>
+  </ol>
+  <h3>Chains to try</h3>
+  <p>Each box is one pass.</p>
+  <div id="chains"></div>
+  <p><small>You get 4 mono or 2 stereo voices while resampling (p. 11, 26). The SP-404A can't resample its own pattern sequencer. Roland calls that a common complaint, and the MKII fixed it. The way round: record LINE OUT on something else and import the file.</small></p>
+</section>
+
+<section id="kits" class="orange">
+  <h2>Eight banks to start from</h2>
+  <p>Twelve pads each, laid out as on the sampler, from this project's presets. Dark pads are hits, pale orange pads loop, white pads are voices and texture. Each has one move to rehearse.</p>
+  <div class="kits" id="kitlist"></div>
+</section>
+
+<section id="ideas" class="coal">
+  <h2>Stuck? Deal a card</h2>
+  <p>The house style is a party at the end of the world: dark ingredients, and everybody dancing.</p>
+  <div class="deal"><div class="card" id="card" aria-live="polite"></div><button id="dealbtn" type="button">Deal another</button></div>
+  <ul class="ideas" id="ideal"></ul>
+</section>
+
+<section id="records">
+  <h2>How some records got made, and what to steal</h2>
+  <div class="recs">
+    <div><h3>Madvillainy: a hotel room is enough</h3>
+      <p>Madlib made most of the beats in a hotel room in Brazil in 2002, on a portable turntable, an SP-303 and a tape deck.</p>
+      <p><strong>Try it.</strong> One record, one hour, no computer. Turntable through a phono preamp into LINE IN. Keep whatever you've got when the hour is up.</p>
+      <small><a href="https://medium.com/micro-chop/i-dont-remember-the-samples-i-use-hell-no-the-story-of-madvillainy-e6b378d4689c">Micro-Chop</a>, <a href="https://www.theringer.com/2023/03/09/music/madvillain-madvillainy-book-excerpt-33-1-3-will-hagle">The Ringer</a></small></div>
+    <div><h3>Donuts: short, then gone</h3>
+      <p>The story that J Dilla made it in a hospital bed on an SP-303 is disputed. Dan Charnas's <em>Dilla Time</em> puts most of it at home, in Pro Tools, and people at his label say it was largely done before the hospital. The 31 short loops are real either way.</p>
+      <p><strong>Try it.</strong> Turn <kbd>QTZ</kbd> to <kbd>oFF</kbd> and play the drums by hand. Loop a scrap of a vocal, not the hook. Stop at 90 seconds.</p>
+      <small><a href="https://en.wikipedia.org/wiki/Donuts_(album)">Wikipedia</a>, <a href="https://www.pastemagazine.com/music/j-dilla/j-dilla-donuts-20-years-later">Paste</a></small></div>
+    <div><h3>Endtroducing: only other people's records</h3>
+      <p>DJ Shadow built it with an Akai MPC60, a Technics turntable and an ADAT recorder, starting in his apartment in 1994.</p>
+      <p><strong>Try it.</strong> Layer two breaks from different records. Cut the lows on one with the Equalizer, resample it, and let the other carry the kick.</p>
+      <small><a href="https://www.soundonsound.com/techniques/classic-tracks-dj-shadow-midnight-perfect-world">Sound on Sound</a></small></div>
+    <div><h3>Untrue: no grid at all</h3>
+      <p>Burial used a plain audio editor, Sound Forge, with no sequencer, and placed the drums by eye and ear.</p>
+      <p><strong>Try it.</strong> Pitch a vocal line down, resample, then up on another pad. Add a bed of Noise Gen. Play the hats late on purpose.</p>
+      <small><a href="https://www.musicradar.com/artists/once-i-change-something-i-can-never-un-change-it-how-the-rigid-limitations-of-basic-audio-editing-software-were-key-to-the-magic-of-burials-greatest-album">MusicRadar</a>, <a href="https://mixmag.net/read/burial-interview-untrue-2007-producer-hyperdub-news">Mixmag</a></small></div>
+    <div><h3>The two-box trick: SX into a 303</h3>
+      <p>Roland's own designers saw players run an SP-404SX into an old SP-303: DJFX Looper on the first, Vinyl Sim and Compressor on the second.</p>
+      <p><strong>Try it.</strong> You have one box, so do it in passes. It's the first chain in the resampling section.</p>
+      <small><a href="https://articles.roland.com/?p=40021">Roland: Designing the SP-404MKII</a></small></div>
+    <div><h3>RAMZA and duenn: two samplers, slow fades</h3>
+      <p>They performed with a pair of SP-404SXs, fading long loops in and out of each other like a DJ mix.</p>
+      <p><strong>Try it.</strong> With one 404, put the other half on a phone or a deck, into a second mixer channel. No drums for five minutes.</p>
+      <small><a href="https://articles.roland.com/roland-engineering-sp-404-past-present-and-future/">Roland: SP-404 past, present and future</a></small></div>
+  </div>
+</section>
+
+<section id="breaks" class="coal">
+  <h2>Eight breaks to learn by hand</h2>
+  <p>These are commercial recordings, so keep the originals out of anything you release. Learn the rhythm and play it with your own kit.</p>
+  <table class="stack"><thead><tr><th>Break</th><th>Who</th><th>Year</th><th>What to listen for</th></tr></thead><tbody id="brk"></tbody></table>
+</section>
+
+<section id="karaoke">
+  <h2>Karaoke night</h2>
+  <p>Each song is a row of four pads, three songs to a bank, from bank C onward. Print the songbook so singers can pick.</p>
+  <div class="strip">
+    <div><b>1st</b>The whole song. Press to start, press again to stop.</div>
+    <div><b>2nd</b>The last chorus to the end, with a bar to breathe first.</div>
+    <div><b>3rd</b>The original singer's hook, once.</div>
+    <div><b>4th</b>A four-bar loop. It runs until you press it again.</div>
+  </div>
+  <div class="two">
+    <div><h3>Moves with a row</h3><ul>
+      <li><b>Singer gets lost:</b> start the loop, stop the song, get a laugh, then hit the last chorus.</li>
+      <li><b>Big finish:</b> riser (A7), then the last chorus, impact (A8) as it lands.</li>
+      <li><b>Duet with the record:</b> fire the hook in the gap after the singer's own line.</li>
+      <li><b>Changeover:</b> leave the loop running under the applause while the next singer walks up.</li>
+      <li><b>Slow song:</b> no air horn. Cheer (A1) and applause (A2) only.</li></ul></div>
+    <div><h3>Before anyone arrives</h3><ul>
+      <li>Auto Off to <kbd>oFF</kbd>: hold <kbd>BANK A/F</kbd> while turning on. Otherwise the 404 switches itself off after four idle hours.</li>
+      <li>Effect Limit on: <kbd>SHIFT</kbd> + <kbd>8</kbd>.</li>
+      <li>Protect the song banks: <kbd>SHIFT</kbd> + <kbd>REMAIN</kbd> on each.</li>
+      <li>Mic 1 straight to the mixer. Mic 2 into the 404 with <kbd>MIC</kbd> and <kbd>EXT SOURCE</kbd> lit.</li>
+      <li>Voice effects on the mic only: hold <kbd>REMAIN</kbd>, press <kbd>EXT SOURCE</kbd>, then the effect. Voice Trans, Tape Echo and Delay are the crowd-pleasers.</li>
+      <li>Walk the room with a live mic and find where it howls.</li></ul></div>
+  </div>
+  <p><small>Preparing songs, building the card and running lyrics on a screen are in <em>docs/KARAOKE_GUIDE.md</em>.</small></p>
+</section>
+
+<section id="trouble" class="orange">
+  <h2>When it won't play along</h2>
+  <div class="two">
+    <div><h3>What the display is telling you</h3><dl id="errs"></dl></div>
+    <div><h3>Numbers you'll want</h3><dl>
+      <div><dt>Voices</dt><dd>12 mono or 6 stereo. While resampling, 4 mono or 2 stereo.</dd></div>
+      <div><dt>Card</dt><dd>SD or SDHC, up to 32 GB. Format it on the unit: <kbd>CANCEL</kbd> + <kbd>REMAIN</kbd>. That erases it. Power off before it goes in or out.</dd></div>
+      <div><dt>Import by hand</dt><dd>WAV or AIFF at 16-bit, 44.1 kHz in <code>ROLAND/IMPORT</code>, then <kbd>SHIFT</kbd> + <kbd>3</kbd>, a bank, a pad, <kbd>REC</kbd>. Up to 120, in filename order. It overwrites pads and deletes the files afterward. Very short files (under about 100 ms) may be refused.</dd></div>
+      <div><dt>MIDI in</dt><dd>Pads 1&ndash;12 are notes 47&ndash;58 for bank A, 59&ndash;70 B, 71&ndash;82 C, 83&ndash;94 D, 95&ndash;106 E. Banks F&ndash;J use the same notes one channel up. Note 46 is EXT SOURCE. It takes notes, clock and start/stop; it sends nothing.</dd></div>
+      <div><dt>Batteries</dt><dd>Six AA, about 4 to 5 hours.</dd></div></dl></div>
+  </div>
+</section>
+
+<section id="sources">
+  <h2>Where this comes from</h2>
+  <div class="two">
+    <div><h3>Checked</h3><ul>
+      <li>Buttons, effects, knobs, limits, errors and MIDI: Roland's <em>SP-404A Reference Manual</em>, in <em>docs/hardware</em>.</li>
+      <li>Kits: the presets in <em>presets/genre</em>, with the pad names shortened.</li>
+      <li>Record stories and Roland design history: the articles linked under each one. The two Roland pieces were read in full; the others were checked from search summaries.</li></ul></div>
+    <div><h3>Not checked</h3><ul>
+      <li><b>Banks A and B.</b> The manual puts all ten banks on the SD card (p. 35, 49). Older project notes say A and B live inside the unit. To settle it: power off, take the card out, power on, press A1.</li>
+      <li><b>Chains, kit moves and idea cards</b> are suggestions built from the manual. Nobody has played them on the unit for this book.</li>
+      <li><b>Notes on the breaks</b> come from the project's research file and general knowledge, with no source looked up.</li></ul></div>
+  </div>
+</section>
+
+<footer class="coal">First edition, December 2026. Part of the SP-404 Jam Box project. Print it from the copy in <em>docs/pocket-book.html</em>.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+// name, ctrl1, ctrl2, ctrl3, when, inTime
+const FX=[
+['Reverb','Time','Tone','Balance','Depth, washes, one big snare'],
+['Tape Echo','Rate','Intensity*','Balance','Warm repeats, dub'],
+['Chorus','Depth','Rate','Balance','Width on keys and pads'],
+['Flanger','Depth','Rate','Feedback*','Jet sweep on a break'],
+['Phaser','Depth*','Rate','Manual','Slow movement on chords and hats'],
+['Tremolo / Pan','Depth','Rate','Waveform: left tremolo, right pan','Pulse, or a sound that circles'],
+['Distortion','Drive*','Tone*','Level*','Hard grit'],
+['Overdrive','Drive*','Tone*','Level*','Mild grit, louder drums'],
+['Fuzz','Drive*','Tone*','Level*','Thick, buzzy bass'],
+['Wah','Peak','Rate','Manual','Funk guitar and clavinet'],
+['Octave','2 octaves down','1 octave down','Direct level','Weight under a thin bass'],
+['Compressor','Sustain','Attack* (release with the limit on)','Level*','Punch, glue, pump'],
+['Equalizer','Low*','Mid*','High*','Making room for another loop'],
+['Bit Crash','Sample rate','Bit*','Filter','Crushed drums, game-console leads'],
+['Noise Gen','Hiss','Record pops','Hum','A bed of dirt'],
+['Vinyl Sim','Frequency range','Noise level','Wow and flutter','The dusty-record sound'],
+['Radio Tuning','Detune','Noise level','Balance','Intros and breakdowns'],
+['Slicer + Flanger','Pattern, P01–P16','Rate, 1/32 to a bar','Feedback*','Turning a held chord into a rhythm',1],
+['Ring Mod','Frequency*','Sens*','Balance','Metal, robots, bells'],
+['Chromatic PS','Pitch 1, ±1 octave','Pitch 2, ±1 octave','Balance','Two-note stabs from one note'],
+['Pitch','Pitch','Feedback*','Balance','Slowed or sped-up voices'],
+['C. Canceler','Left–right balance','Low boost','High boost','Fading a centred vocal in a stereo song'],
+['Subsonic','Pitch','Threshold','Balance','A sine under a weak kick'],
+['BPM Looper','Length*','Timing: off, 1–8','Loop on/off','Repeats that land on the beat',1]];
+const DIR={
+'FILTER + DRIVE':['Filter + Drive','Cutoff','Resonance*','Drive*','Low-pass sweeps, builds, warmth'],
+'VOICE TRANS':['Voice Trans','Formant','Effect level','Direct level','Mics, and turning one singer into another'],
+'DELAY':['Delay','Time, 1/32 to a whole note','Feedback*','Balance','Dub throws in tempo',1],
+'ISOLATOR':['Isolator','Low*','Mid*','High*','Taking the bass out before a drop'],
+'DJFX LOOPER':['DJFX Looper','Length*','Speed: left backward, middle stopped','Loop on/off','Stutters, scratches, tape stops']};
+const SHIFT=[['Copy','Copies a pad.'],['Exchange','Swaps two pads.'],['Import','Brings in the WAV or AIFF files waiting in ROLAND/IMPORT.'],['Trigger level','How loud the input must be before sampling starts by itself.'],['Backup load','Brings back a saved set of banks from the card.'],['Backup save','Saves the banks to the card, up to 12 backups.'],['Lights','Display lighting and sleep.'],['Effect Limit','Holds back the knobs marked with a star, so nothing howls through a loud PA.'],['MIDI channel','The channel for banks A–E. Banks F–J use the next one up.'],['MIDI sync','AUt follows an outside clock and starts patterns. tnP follows tempo only. oFF ignores it.'],['Input gain','−10 or 0 dB for LINE IN.'],['Output gain','−3 to +12 dB.']];
+const DROPS=[['Cheer','After the last line.'],['Applause','On the way out.'],['Air horn','First beat of a chorus. Use it less than you want to.'],['Choir stab','Alternate with the air horn.'],['Crash','Any big first beat.'],['Rewind','False start, or an encore.'],['Riser','The bar before a chorus.'],['Impact','The last chorus landing.'],['Hype vox','Between lines, never over them.'],['Scratch','Two quick ones going into a verse.'],['Laser','Silly songs only.'],['Gong','When a singer has earned it.']];
+const PART=[['Song','The whole song. Press again to stop.'],['Last chorus','Straight to the last chorus, with a bar of run-in.'],['Hook','The original singer, once.'],['Loop','Four bars, round and round until you press it again.']];
+const ROLE=['Kick','Snare','Hat','Perc','Break','Break','Loop','Loop','Bass','Lead','Pad','FX or voice'];
+const KEY={
+SELECT:'Switches the pads between samples and patterns. Lit means patterns.',
+LENGTH:'Sets how long a new pattern is, 1 to 99 bars.',
+QTZ:'Timing correction for a new pattern. S.8 and S.16 swing, with the amount on CTRL 2: 50 is straight, 60 to 66 feels good. oFF keeps your own timing.',
+'START/ END':'START/END/LEVEL. CTRL 1 moves the start, CTRL 2 the end, CTRL 3 the volume of the current pad.',
+'TIME/ BPM':'CTRL 1 stretches the sample. Fully right (Ptn) makes it follow the pattern; fully left turns stretching off. CTRL 2 halves or doubles its BPM. It does nothing on a reversed sample.',
+'TAP TEMPO':'Tap a few times to set the tempo. Hold it and press an effect button to use that effect only while you hold. With SHIFT, it pauses everything.',
+DEL:'Press it, choose pads, press it again. There is no undo.',
+REC:'Starts and stops sampling or pattern recording.',
+RESAMPLE:'Records a pad with its effect onto an empty pad.',
+'LO-FI':'Lower-quality playback for the current pad, for the grit.',
+STEREO:'Sample in stereo or mono. Stereo uses two voices.',
+GATE:'On: the sound stops when you let go. Off: press to start, press again to stop.',
+LOOP:'Repeats the sample, or plays it once.',
+REVERSE:'Plays the current pad backward.',
+CANCEL:'Backs out of what you are doing. Four quick presses stop every sound.',
+REMAIN:'Shows the sampling time left. Hold it and press pads to choose which ones go through the effect.',
+MARK:'While a sample plays, press once for the start and again for the end. That is the chop.',
+'A/F':'Bank A. Press again, so it blinks, for F.','B/G':'Bank B. Press again for G.','C/H':'Bank C. Press again for H.','D/I':'Bank D. Press again for I.','E/J':'Bank E. Press again for J.',
+SHIFT:'Hold it for the setting behind each pad. Choose "Holding SHIFT" to see them.',
+HOLD:'Press it while holding a pad and the sound keeps going without your finger.',
+'EXT SOURCE':'Lets the mic or LINE IN through. It counts as a pad, so effects can go on it alone.',
+'SUB PAD':'Hits the last pad you played again. Rolls with two fingers. It holds no sample of its own.'};
+const MODES={
+Playing:{hint:'Tap a pad or any button.',pads:ROLE.map((r,i)=>[r,(i<4?'Pads 1–4 are single hits.':i<8?'Pads 5–8 are breaks and loops.':i<10?'Pads 9–10 carry the tune.':'Pads 11–12 are texture and transitions.')+' It\'s the usual layout here, so your hands know where the kick is.'])},
+'Holding SHIFT':{hint:'Hold SHIFT and press a pad to open its setting. Turn CTRL 3, then REC to confirm.',pads:SHIFT},
+'Holding MFX':{hint:'Hold MFX and press a pad. The knob labels change to match.',fx:0},
+'MFX + DJFX LOOPER':{hint:'Hold both, then press a pad for the second twelve.',fx:12},
+'Karaoke row':{hint:'One song per row. Three songs to a bank.',pads:[0,1,2].flatMap(()=>PART)},
+'Drops, bank A':{hint:'The party bank. Tap a pad for when to use it.',pads:DROPS}};
+let mode='Playing';
+const btn=(k,c='')=>`<button type="button" data-k="${k}" class="${c}" aria-pressed="false">${k}</button>`;
+const st=s=>s.replace('*','<i>*</i>');
+function say(t,p){$('say').innerHTML=`<h3>${t}</h3><p>${p}</p>`}
+function knobs(a){$('knobs').innerHTML=['Volume',...a].map((x,i)=>`<div>${i?'CTRL '+i:'VOLUME'}<i></i><span>${i?x:''}</span></div>`).join('')}
+function mark(el){document.querySelectorAll('.sp [aria-pressed=true]').forEach(e=>e.setAttribute('aria-pressed','false'));el&&el.setAttribute('aria-pressed','true')}
+function fx(f,how){knobs(f.slice(1,4));$('led').textContent=f[0];say(f[0],`${f[4]}.${f[5]?' It runs in time with the music.':''} ${how}`)}
+function setMode(m){mode=m;const M=MODES[m];
+ $('modes').innerHTML=Object.keys(MODES).map(k=>`<button type="button" data-m="${k}" aria-pressed="${k===m}">${k}</button>`).join('');
+ const L=M.pads||FX.slice(M.fx,M.fx+12);
+ const side=['HOLD','EXT SOURCE','SUB PAD'];
+ $('pads').innerHTML=[0,1,2].map(r=>L.slice(r*4,r*4+4).map((p,c)=>`<button type="button" data-p="${r*4+c}" aria-pressed="false"><b>${r*4+c+1}</b><span>${p[0]}</span></button>`).join('')+btn(side[r],'side')).join('');
+ mark();knobs(['','','']);$('led').textContent=m==='Playing'?'120':m.startsWith('MFX')?'13–24':m==='Holding MFX'?'1–12':m==='Holding SHIFT'?'SHIFT':m[0]==='K'?'C':'A';say(m,M.hint)}
+const row=(id,ks)=>{$(id).innerHTML=ks.map(k=>btn(k)).join('')};
+row('fxl',['FILTER + DRIVE','VOICE TRANS','DELAY']);row('fxr',['ISOLATOR','DJFX LOOPER','MFX']);
+row('r1',['SELECT','LENGTH','QTZ','START/ END','TIME/ BPM','TAP TEMPO']);
+row('r2',['DEL','REC','RESAMPLE','LO-FI','STEREO','GATE','LOOP','REVERSE']);
+row('r3',['CANCEL','REMAIN','MARK','A/F','B/G','C/H','D/I','E/J','SHIFT']);
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;setMode(m);$('modes').querySelector(`[data-m="${m}"]`).focus()});
+$('sp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mark(b);
+ if(b.dataset.p){const n=+b.dataset.p,M=MODES[mode];
+  if(M.pads){knobs(['','','']);$('led').textContent=n+1;say(`Pad ${n+1}: ${M.pads[n][0]}`,M.pads[n][1])}
+  else fx(FX[n+M.fx],`${M.fx?'Hold MFX and DJFX LOOPER':'Hold MFX'}, press pad ${n+1}.`);return}
+ const k=b.dataset.k;
+ if(DIR[k])return fx(DIR[k],'It has its own button.');
+ knobs(k==='START/ END'?['Start','End','Volume']:k==='TIME/ BPM'?['Length','Halve or double','']:k==='MFX'?['','','Choose 1–24']:['','','']);
+ $('led').textContent=k;say(k.replace('/ ','/'),k==='MFX'?'Turns the last multi-effect on or off. Hold it and turn CTRL 3, or press a pad, to choose another.':KEY[k])});
+setMode('Holding MFX');$('pads').querySelector('[data-p="1"]').click();
+
+const K=s=>s.split(' + ').map(x=>x.replace(/\[(.+?)\]/g,'<kbd>$1</kbd>')).join(' + ');
+const COMBOS=[
+['Playing','p. 11–15',[
+['[CANCEL] four times, fast','Stop every sound.'],
+['[SHIFT] + [TAP TEMPO]','Pause. The same again carries on.'],
+['a pad + [HOLD]','Keep it playing hands-free.'],
+['[SUB PAD]','Hit the last pad again, for rolls.'],
+['[A/F] twice','Bank F. The others work the same way, up to J.'],
+['[REMAIN] + a pad','Choose the pad you\'re about to edit.']]],
+['Effects on the fly','p. 13',[
+['[TAP TEMPO] + an effect button','Effect only while you hold it. The best trick on the machine.'],
+['[REMAIN] + pads','Choose which pads go through the effect.'],
+['[REMAIN] + an effect button','Every pad goes through it.'],
+['[REMAIN] + a CTRL knob','Set the next effect before anyone hears it.'],
+['[MFX] + pad 1–12','Multi-effects 1 to 12.'],
+['[MFX] + [DJFX LOOPER] + pad 1–12','Multi-effects 13 to 24.']]],
+['Sampling','p. 16–26',[
+['[REC], a pad, [REC], then [REC]','Arm, choose where, start, stop. Level is CTRL 3. An effect that is on gets recorded in.'],
+['[SHIFT] + [4]','Start by itself when the sound arrives.'],
+['Set the BPM first','The end point then snaps to the beat, so loops come out clean.'],
+['[MIC]','Turns the mic on. Plugging into MIC IN switches the built-in one off.']]],
+['Chopping and trimming','p. 27–31',[
+['[MARK] twice while it plays','Set the start, then the end.'],
+['[START/END/LEVEL]','Fine-tune: start, end and volume on the three knobs.'],
+['[MARK] lit, [DEL], [MARK], [DEL]','Throw away everything outside the marks. No undo.'],
+['[SHIFT] + [1]','Copy a pad. Copy a break several times and mark a different hit on each.'],
+['[TIME/BPM], CTRL 1 full right','The loop follows the pattern tempo.']]],
+['Patterns','p. 14–15, 32–34',[
+['[SELECT]','Pads now play patterns. The next one you press waits its turn.'],
+['[SUB PAD] + a pattern pad','Change right now.'],
+['[REC] while recording','Rehearse without recording. Press again to carry on.'],
+['[DEL] + a pad, while recording','Rub out that pad as the pattern goes round.']]],
+['Holding a button while turning on','p. 9, 35–41',[
+['[BANK A/F]','Auto Off: oFF or 4 hours.'],
+['[SHIFT]','Battery type.'],
+['[RESAMPLE]','Record as WAV or AIFF.'],
+['[REMAIN] or [CANCEL]','Protect every bank, or unprotect them.'],
+['[CANCEL] + [REMAIN] + [DEL]','Factory reset. Don\'t find this one by accident.']]],
+['Keeping things safe','p. 38',[
+['[SHIFT] + [REMAIN]','Protect this bank.'],
+['[SHIFT] + [CANCEL]','Unprotect it.'],
+['[SHIFT] + [6]','Back up every bank to the card.']]]];
+$('combos').innerHTML=COMBOS.map(([t,p,l])=>`<div><h3>${t}</h3><small>${p}</small><dl>${l.map(([k,w])=>`<div><dt>${K(k)}</dt><dd>${w}</dd></div>`).join('')}</dl></div>`).join('');
+
+const fr=(f,n)=>`<tr><td data-l="Effect"><b>${f[0]}</b><br><small>${n}${f[5]?', in time':''}</small></td><td data-l="CTRL 1">${st(f[1])}</td><td data-l="CTRL 2">${st(f[2])}</td><td data-l="CTRL 3">${st(f[3])}</td><td data-l="Reach for it">${f[4]}</td></tr>`;
+$('fxt').innerHTML=Object.values(DIR).map(f=>fr(f,'own button')).join('')+FX.map((f,i)=>fr(f,'MFX '+(i+1))).join('');
+
+$('chains').innerHTML=[
+['The two-box sound',['DJFX Looper','Vinyl Sim','Compressor'],'Play the looper live in pass one. The next two make it sound found, not made.'],
+['Dusty break',['Compressor','Vinyl Sim','Equalizer, lows down'],'Then put a clean kick underneath.'],
+['Riser from a snare',['Reverb, long','Press REVERSE','Filter + Drive, opening'],'Record the whole tail in pass one. Line up the end with the first beat of the drop.'],
+['Fix a weak kick',['Subsonic','Overdrive, low drive'],'Set Subsonic\'s threshold so the sine only speaks on the hit.'],
+['Two-note stab',['Chromatic PS','Filter + Drive','Delay'],'Try +7 and +12, or +3 and +7 for minor.'],
+['Ghost singer',['Pitch, down','Reverb','Radio Tuning'],'Best with half a word.'],
+['A pad from one hit',['Reverb, fully wet','Chorus','LOOP on, MARK the middle'],'Any piano or guitar note works.'],
+['Gated chords',['Slicer + Flanger','Tape Echo'],'Set the tempo first. The slicer follows it.']
+].map(([n,s,t])=>`<div class="chain"><h3>${n}</h3><ol>${s.map(x=>`<li>${x}</li>`).join('')}</ol><p>${t}</p></div>`).join('');
+
+// h = hit, l = loop, v = voice or texture
+$('kitlist').innerHTML=[
+['Boom Bap Cipher','90 BPM, D minor','h Heavy kick|h Dusty snare|h Lo-fi hat|h Shaker|l Dusty break|l Vinyl break|l Soul break|l Jazz keys|l 808 bass|l Dark synth|v Dusty pad|h Scratch','Copy the break to a spare bank, mark one hit per pad, and play it back with QTZ off.'],
+['French Filter House','122 BPM, D minor','h Warm kick|h Disco clap|h Open hat|h Conga slap|l Filter guitar|l Sub bass|l Phaser sweep|v Diva chop|l Strings|l Rhodes|l Acid squelch|v Crackle','Filter + Drive on pads 5, 9 and 10 only. Take 16 bars to open it.'],
+['Electro Sweat','120 BPM, D minor','h Hard kick|h Clap|h Crisp hat|h Rim|l Minimal break|l Mean break|l Dirty synth|l Acid line|l Angry bass|l Dark lead|v Tense pad|v Robot voice','Slicer on the tense pad, everything else dry.'],
+['Big Beat Blowout','130 BPM, E minor','h Fat kick|h Loud snare|h Open hat|h Room clap|l Funk break|l 303 bass|l Hoover stab|l Acid lead|l Filter build|l Tambourine|l Amen chop|v Crowd shout','Drop to pad 5 alone, grab DJFX Looper for the last beat, then everything back at once.'],
+['Dub Cooldown','100 BPM, A minor','h Deep kick|h Rim|h Soft hat|h Woodblock|l Spacious beat|l Groove|l Melodica|l Organ|l Deep bass|l Echo synth|v Air|v Echo throw','Hold TAP TEMPO + DELAY for one rim shot, then let go. The next one stays dry.'],
+['Riot Mode','160 BPM, E','h Punk kick|h Trash snare|h Fast hat|h Gang clap|l Power chord|l Fuzz bass|l Ska horns|v Shout|l Palm mute|l Blast fill|l Upstrokes|v Feedback','GATE on for the power chord, so it stops dead when you lift.'],
+['Purity Ring Dreams','108 BPM, A♭','h Sub thump|h Glass snap|h Tiny hat|h Bell|l Warm pad|v Vocal grains|l Arp|l Deep pad|l Sub pulse|l Thin lead|v Vocal dust|v Reverse swell','Voice Trans on pad 6 with the formant up, resampled under a dry copy.'],
+['Minneapolis Machine','90 BPM, D♭','h Boomy kick|h Cracked snare|h Tight hat|h Metal shaker|l Sub growl|v Rap chop|l Swung break|l Glitch|l Fuzz bass|l Odd-meter drums|v Drone|v Tape hiss','Let the odd-meter drums (10) run across the straight break (7) until they meet again.']
+].map(([n,m,p,t])=>`<div class="kit"><h3>${n}</h3><small>${m}</small><div>${p.split('|').map(x=>`<span class="${x[0]}">${x.slice(2)}</span>`).join('')}</div><p>${t}</p></div>`).join('');
+
+const IDEAS=['Dark chords, disco drums. Neither one is allowed to win.','One record, one hour. Every pad on the bank comes from it.','Sample the room with the built-in mic. That\'s your hi-hat.','QTZ off all night.','Resample one loop four times, a different effect each time. Keep the pass you trust least.','Only pads 1 to 4 for ten minutes.','Take the bass out for 16 bars with the Isolator. Wait two bars longer than is comfortable.','Make the drop quieter than the build.','Reverse the melody and write a new bass line under it.','Two breaks from two banks at once. Turn one down until they sound like one drummer.','Hold one chord through the Slicer. That\'s the whole rhythm section.','Give the chorus to the crowd: cut everything but the claps.','Run a sound you hate through Vinyl Sim until you don\'t.','Play the 404 through a speaker and sample it back with the mic.','Fire a karaoke singer\'s hook over a bank in the same key.','Set the tempo 20 BPM slower than the style wants.','One bar, five minutes, no new sounds. Only knobs.','Build a beat from an air horn, a siren, a scratch and a gong.','One hit and the SUB PAD. Make it a whole track.','If pads 1 and 5 alone don\'t make you nod, change them before adding anything.','Use the outro as the intro.','A sad voice, 128 BPM, no apology.','Loop the half-second before the good part.','End the set on one held sound, and walk away from it.'];
+$('ideal').innerHTML=IDEAS.map(x=>`<li>${x}</li>`).join('');
+let last=0;$('card').textContent=IDEAS[0];
+$('dealbtn').addEventListener('click',()=>{let n;do n=Math.floor(Math.random()*IDEAS.length);while(n===last);last=n;$('card').textContent=IDEAS[n]});
+
+$('brk').innerHTML=[
+['Amen, Brother','The Winstons',1969,'The snare slides late in the last two bars. That\'s the part everybody chops.'],
+['Funky Drummer','James Brown',1970,'Clyde Stubblefield\'s quiet ghost notes between the snares.'],
+['When the Levee Breaks','Led Zeppelin',1971,'The room. John Bonham\'s kit was recorded in a stairwell.'],
+['Think (About It)','Lyn Collins',1972,'Tambourine and shouts baked into the loop.'],
+['Apache','Incredible Bongo Band',1973,'Bongos on top, drums below: two parts to learn.'],
+['Impeach the President','The Honey Drippers',1973,'Almost nothing in it. Kick, snare, one open hat.'],
+['Synthetic Substitution','Melvin Bliss',1973,'A kick that stumbles forward into the snare.'],
+['Ashley\'s Roachclip','The Soul Searchers',1974,'The steady tambourine. You know it from "Paid in Full".']
+].map(r=>`<tr><td data-l="Break"><b>${r[0]}</b></td><td data-l="Who">${r[1]}</td><td data-l="Year">${r[2]}</td><td data-l="Listen for">${r[3]}</td></tr>`).join('');
+
+$('errs').innerHTML=[
+['Prt','The bank is protected. <kbd>SHIFT</kbd> + <kbd>CANCEL</kbd> to unprotect it.'],
+['EJC','The card came out. Power off before you put it back.'],
+['LoC','The card\'s own lock switch is on. Slide it back.'],
+['UnS','A file in the wrong format. It wants 16-bit, 44.1 kHz.'],
+['ENP','Nothing there: no sample to delete, no backup to load, or no file to import.'],
+['FUL','Out of memory, or one sample got past 2 GB.'],
+['Err','It found bad data and repaired or deleted it. Check your pads.']
+].map(([c,w])=>`<div><dt><kbd>${c}</kbd></dt><dd>${w}</dd></div>`).join('');
+}
+</script>
+</body>
+</html>
