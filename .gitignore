@@ -59,6 +59,7 @@ __pycache__/
 # Backups
 _BACKUP_ORIGINAL/
 CLAUDE.md.bak
+bank_config.yaml.bak-karaoke-*
 
 # Test tooling
 .pytest_cache/

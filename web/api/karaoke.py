@@ -4,17 +4,16 @@ Song packages live in ``KARAOKE_DIR`` (see scripts/karaoke_prep.py). The
 Windows deck (deck/karaoke_deck.py) plays the same files at party time; this
 blueprint is the kitchen: prep, review, tweak.
 """
+import functools
 import hashlib
 import os
-import shutil
 import sys
 import tempfile
 import threading
-import time
 
-from flask import Blueprint, current_app, jsonify, request, send_file
+from flask import Blueprint, current_app, jsonify, render_template, request, send_file
 
-from api._helpers import JobTracker, json_object_body
+from api._helpers import JobTracker, json_object_body, normalize_bank
 
 _scripts_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'scripts'))
 if _scripts_dir not in sys.path:
@@ -23,11 +22,13 @@ if _scripts_dir not in sys.path:
 import karaoke_drops  # noqa: E402
 import karaoke_lyrics  # noqa: E402
 import karaoke_capabilities  # noqa: E402
+import song_pads  # noqa: E402
 
 karaoke_bp = Blueprint('karaoke', __name__)
 
 _prep_tracker = JobTracker(max_age=3600)
 _prep_lock = threading.Lock()   # one Demucs batch at a time; it saturates the CPU
+_card_tracker = JobTracker(max_age=3600)
 
 # Bank layout for karaoke night (A-B internal memory, C onward on the card).
 KARAOKE_SET_FIXED = [
@@ -528,42 +529,237 @@ def prep_status(job_id):
     return jsonify({'ok': True, **job})
 
 
+# ── Songs on the 404 ─────────────────────────────────────────────────
+
+CARD_LAYOUTS = ('strips', 'pads')   # a row of 4 pads per song, or one pad per song
+
+
+def _card_module():
+    import karaoke_card
+    return karaoke_card
+
+
+def _config_path():
+    import preset_utils
+    return current_app.config.get('CONFIG_PATH') or preset_utils.CONFIG_PATH
+
+
+def _smpl_dir():
+    return current_app.config.get('SMPL_DIR') or _card_module().SETTINGS['SMPL_DIR']
+
+
+def pad_range(pads):
+    """``C1-4, D1`` for ``[('C', 1), ('C', 2), ('C', 3), ('C', 4), ('D', 1)]``."""
+    runs = []
+    for bank, num in sorted(pads):
+        if runs and runs[-1][0] == bank and runs[-1][2] == num - 1:
+            runs[-1][2] = num
+        else:
+            runs.append([bank, num, num])
+    return ', '.join(f'{b}{a}' if a == z else f'{b}{a}-{z}' for b, a, z in runs)
+
+
+def songs_on_card():
+    """The songs bank_config.yaml puts on pads, in pad order.
+
+    ``built`` is False when a pad's WAV is missing from the card template.
+    """
+    pads = song_pads.find(_card_module().read_config(_config_path()))
+    by_song = {}
+    for at in sorted(pads):
+        by_song.setdefault(pads[at].dir, []).append(at)
+    songs = []
+    for name, places in by_song.items():
+        try:
+            _path, data = _read_song(name)
+        except (ValueError, FileNotFoundError):
+            data = {}
+        artist, _sep, title = name.partition(' - ')
+        songs.append({
+            'dir': name,
+            'artist': data.get('artist') or artist,
+            'title': data.get('title') or title or name,
+            # audio_analysis writes sharps as "Gs"
+            'key': (data.get('key') or '').replace('s', '#'),
+            'bpm': pads[places[0]].bpm,
+            'duration_s': data.get('duration_s'),
+            'bank': places[0][0],
+            'pads': pad_range(places),
+            'parts': [{'pad': f'{b}{n}', 'part': pads[(b, n)].part} for b, n in places],
+            'built': all(os.path.isfile(os.path.join(_smpl_dir(), f'{b}{n:07d}.WAV')) for b, n in places),
+        })
+    return songs
+
+
+def _card_request():
+    """``(song folder names, BANK, layout)`` from the request body."""
+    body = json_object_body()
+    names = body.get('songs')
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        raise ValueError('Pick at least one song')
+    layout = body.get('layout') or 'strips'
+    if layout not in CARD_LAYOUTS:
+        raise ValueError(f'layout must be one of {CARD_LAYOUTS}')
+    bank = normalize_bank(body.get('bank') or 'c').upper()
+    if bank in 'AB':
+        raise ValueError("Banks A and B are the 404's internal memory; songs go on C to J")
+    names = list(dict.fromkeys(names))
+    for name in names:
+        _song_dir(name)
+    return names, bank, layout
+
+
+def _plan_card(names, bank, layout):
+    """Where each song goes, and what that takes off the card. Writes nothing."""
+    kc = _card_module()
+    if layout == 'strips':
+        places = [[(b, first + i) for i in range(4)] for b, first in kc.strip_rows(len(names), bank)]
+    elif len(names) > 12:
+        raise ValueError(f"{len(names)} songs won't fit in one bank (12)")
+    else:
+        places = [[(bank, i + 1)] for i in range(len(names))]
+    config = kc.read_config(_config_path())
+    old_songs = song_pads.find(config)
+    taken = {at for pads in places for at in pads}
+    replaces = {}
+    for b, num in sorted(taken):
+        entry = config.get(f'bank_{b.lower()}') or {}
+        pads = entry.get('pads') or {}
+        if (pads.get(num) or pads.get(str(num))) and (b, num) not in old_songs:
+            replaces.setdefault(b, {'bank': b, 'name': entry.get('name') or '', 'pads': 0})['pads'] += 1
+    return {
+        'songs': [{'dir': name, 'pads': pad_range(pads)} for name, pads in zip(names, places)],
+        'replaces': list(replaces.values()),
+        'cleared': pad_range(set(old_songs) - taken),
+    }
+
+
+@karaoke_bp.route('/karaoke/card')
+def card():
+    try:
+        return jsonify({'ok': True, 'songs': songs_on_card()})
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 500
+
+
+@karaoke_bp.route('/karaoke/card/plan', methods=['POST'])
+def card_plan():
+    """Preview a card build. Body: {songs: [folder names], bank: C-J, layout: 'strips'|'pads'}."""
+    try:
+        return jsonify({'ok': True, **_plan_card(*_card_request())})
+    except FileNotFoundError as exc:
+        return jsonify({'ok': False, 'error': f'Song not found: {exc}'}), 404
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+
+
+def _run_card(app, job_id, names, bank, layout):
+    from api import pipeline
+    with app.app_context():
+        # Fetch writes the same card template and reads the same bank config.
+        if not pipeline._FETCH_LOCK.acquire(blocking=False):
+            _card_tracker.finish(job_id, 'error', error='A fetch is running; try again when it finishes')
+            return
+        try:
+            _card_tracker.update(job_id, status='running')
+            kc = _card_module()
+            log = []
+
+            def note(line):
+                log.append(line)
+                _card_tracker.update(job_id, log=log[-40:])
+
+            def on_song(index, song):
+                _card_tracker.update(job_id, index=index,
+                                     current=f"{song.get('artist') or '?'} - {song.get('title') or '?'}")
+
+            build = kc.build_strips if layout == 'strips' else kc.build
+            build(_root(), bank, names=names, smpl_dir=_smpl_dir(), config_path=_config_path(), replace=True,
+                  convert=functools.partial(kc.pcm_s16, ffmpeg=current_app.config.get('FFMPEG_BIN')),
+                  on_song=on_song, log=note)
+            _card_tracker.finish(job_id, 'done', current=None, index=len(names))
+        finally:
+            pipeline._FETCH_LOCK.release()
+
+
+@karaoke_bp.route('/karaoke/card', methods=['POST'])
+def build_card():
+    """Put songs on card-template pads (same body as /karaoke/card/plan). Replaces the
+    songs already there; the rest of the card stays. Then Export copies it to the 404."""
+    from api import pipeline
+    from jambox_config import resolve_command
+    try:
+        names, bank, layout = _card_request()
+        _plan_card(names, bank, layout)
+    except FileNotFoundError as exc:
+        return jsonify({'ok': False, 'error': f'Song not found: {exc}'}), 404
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+    ffmpeg = current_app.config.get('FFMPEG_BIN') or _card_module().SETTINGS['FFMPEG_BIN']
+    if not resolve_command(ffmpeg):
+        return jsonify({'ok': False, 'error': f'ffmpeg not found ({ffmpeg}): install it or set SP404_FFMPEG'}), 503
+    job_id = None if pipeline.fetch_running() else _card_tracker.start_exclusive(
+        ('queued', 'running'), status='queued', total=len(names), index=0, current=None, log=[])
+    if not job_id:
+        return jsonify({'ok': False, 'error': 'A fetch or card build is already running'}), 409
+    _card_tracker.start_thread(job_id, _run_card, current_app._get_current_object(), job_id, names, bank, layout)
+    return jsonify({'ok': True, 'job_id': job_id, 'total': len(names)})
+
+
+@karaoke_bp.route('/karaoke/card-status/<job_id>')
+def card_status(job_id):
+    job = _card_tracker.get(job_id)
+    if not job:
+        return jsonify({'ok': False, 'error': 'Job not found'}), 404
+    return jsonify({'ok': True, **job})
+
+
+@karaoke_bp.route('/karaoke/songbook')
+def songbook():
+    """A page to print: every song on the card by artist, with its pads."""
+    songs = songs_on_card()
+    return render_template('songbook.html',
+                           songs=sorted(songs, key=lambda s: (s['artist'].lower(), s['title'].lower())),
+                           strips=any(len(s['parts']) > 1 for s in songs))
+
+
 # ── Karaoke set ──────────────────────────────────────────────────────
 
-def plan_karaoke_set(song_presets):
+def plan_karaoke_set(song_presets, song_banks=()):
     """Banks for karaoke night: A drops, B weapons, C metal, then D-J from the
     presets the prepped songs suggest (most common first), topped up with
-    dance-floor defaults. Returns [(bank_letter, preset_ref), ...]."""
+    dance-floor defaults. Banks in ``song_banks`` hold karaoke songs and are
+    left out. Returns [(bank_letter, preset_ref), ...]."""
     from collections import Counter
-    plan = list(KARAOKE_SET_FIXED)
+    plan = [(bank, ref) for bank, ref in KARAOKE_SET_FIXED if bank not in song_banks]
+    displaced = [ref for bank, ref in KARAOKE_SET_FIXED if bank in song_banks]
     used = {ref for _, ref in plan}
+    taken = {bank for bank, _ in KARAOKE_SET_FIXED} | set(song_banks)
+    free = [bank for bank in 'abcdefghij' if bank not in taken]
     ranked = [ref for ref, _ in Counter(p for p in song_presets if p).most_common()]
-    for ref in ranked + KARAOKE_SET_FILL:
-        if len(plan) >= 10:
+    for ref in displaced + ranked + KARAOKE_SET_FILL:
+        if not free:
             break
         if ref not in used:
-            plan.append(('abcdefghij'[len(plan)], ref))
+            plan.append((free.pop(0), ref))
             used.add(ref)
     return plan
 
 
+def _song_banks(config_path):
+    """Bank letters (lowercase, sorted) that hold karaoke songs."""
+    from jambox_config import load_bank_config
+    return sorted({bank.lower() for bank, _pad in song_pads.find(load_bank_config(config_path))})
+
+
 @karaoke_bp.route('/karaoke/set-plan')
 def set_plan():
+    import preset_utils as pu
     songs = _prep_module().rebuild_index(_root())
-    return jsonify({'ok': True, 'plan': [{'bank': b, 'preset': r}
-                                         for b, r in plan_karaoke_set([s.get('preset') for s in songs])]})
-
-
-def backup_bank_config(path):
-    """One copy of bank_config.yaml beside itself, before any bank is written.
-
-    ``path.bak-karaoke-YYYYMMDD-HHMMSS``. Raises OSError if the copy fails;
-    the caller must not write the banks in that case.
-    """
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    dest = f"{path}.bak-karaoke-{stamp}"
-    shutil.copy2(path, dest)
-    return dest
+    keep = _song_banks(pu.CONFIG_PATH)
+    return jsonify({'ok': True, 'song_banks': keep,
+                    'plan': [{'bank': b, 'preset': r}
+                             for b, r in plan_karaoke_set([s.get('preset') for s in songs], keep)]})
 
 
 @karaoke_bp.route('/karaoke/load-set', methods=['POST'])
@@ -571,20 +767,22 @@ def load_set():
     """Load the karaoke-night banks into bank_config.yaml (then Fetch All + Export).
 
     The current file is copied once, beside itself, before the first bank is
-    written. A failed copy writes nothing.
+    written. A failed copy writes nothing. Banks with karaoke songs are kept.
     """
     import preset_utils as pu
     try:
-        backup = backup_bank_config(pu.CONFIG_PATH)
+        backup = song_pads.backup_config(pu.CONFIG_PATH)
     except OSError as exc:
         return jsonify({'ok': False, 'error': f'Could not back up bank config: {exc}',
                         'backup': None}), 500
     songs = _prep_module().rebuild_index(_root())
     loaded, errors = [], []
-    for bank, ref in plan_karaoke_set([s.get('preset') for s in songs]):
+    keep = _song_banks(pu.CONFIG_PATH)
+    for bank, ref in plan_karaoke_set([s.get('preset') for s in songs], keep):
         try:
             result = pu.load_preset_to_bank(ref, bank)
             loaded.append({'bank': bank, 'preset': ref, 'name': result.get('name')})
         except Exception as exc:
             errors.append({'bank': bank, 'preset': ref, 'error': str(exc)})
-    return jsonify({'ok': not errors, 'loaded': loaded, 'errors': errors, 'backup': backup})
+    return jsonify({'ok': not errors, 'loaded': loaded, 'errors': errors, 'backup': backup,
+                    'song_banks': keep})

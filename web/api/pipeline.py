@@ -42,7 +42,8 @@ pipeline_bp = Blueprint('pipeline', __name__)
 
 _tracker = JobTracker(max_age=600)
 # execute_fetch_scope is shared by /pipeline/fetch and the vibe populate jobs;
-# two runs at once would race on _CARD_STAGING and the score cache.
+# two runs at once would race on _CARD_STAGING and the score cache. Karaoke card
+# builds take it too: they write the same card template and bank_config.yaml.
 _FETCH_LOCK = threading.Lock()
 
 
@@ -111,7 +112,7 @@ def execute_fetch_scope(settings, bank=None, pad=None, progress_callback=None):
     Raises FetchBusy if another fetch is running.
     """
     if not _FETCH_LOCK.acquire(blocking=False):
-        raise FetchBusy("A fetch is already running")
+        raise FetchBusy("A fetch or karaoke card build is already running")
     try:
         return _execute_fetch_scope(settings, bank, pad, progress_callback)
     finally:
@@ -125,10 +126,12 @@ def _execute_fetch_scope(settings, bank, pad, progress_callback):
         sys.path.insert(0, scripts_dir)
 
     import fetch_samples as fs
+    import song_pads
     from jambox_cache import load_score_cache, save_score_cache
 
     fs.require_ffmpeg()  # before anything is cleared; the job reports the error
     config = fs.load_config()
+    kept_songs = song_pads.find(config, bank=bank, pad=pad)
     os.makedirs(fs.STAGING, exist_ok=True)
     fs.clear_staging_wavs(bank=bank, pad=pad)
 
@@ -151,7 +154,7 @@ def _execute_fetch_scope(settings, bank, pad, progress_callback):
         if pad is not None:
             pad_count_total += 1 if (pads.get(pad) or pads.get(str(pad))) else 0
         else:
-            pad_count_total += len(pads)
+            pad_count_total += sum((letter.upper(), int(num)) not in kept_songs for num in pads)
 
     for key, bank_config in config.items():
         if not key.startswith('bank_') or not bank_config:
@@ -168,7 +171,7 @@ def _execute_fetch_scope(settings, bank, pad, progress_callback):
             pad_query = pads.get(pad)
             if pad_query is None:
                 pad_query = pads.get(str(pad))
-            if pad_query:
+            if pad_query and (letter.upper(), pad) not in kept_songs:
                 pad_count_done += 1
                 pct = int(pad_count_done * 100 / max(pad_count_total, 1))
                 if progress_callback:
@@ -181,6 +184,8 @@ def _execute_fetch_scope(settings, bank, pad, progress_callback):
         else:
             for pad_num, pad_query in pads.items():
                 pad_num = int(pad_num)
+                if (letter.upper(), pad_num) in kept_songs:
+                    continue
                 pad_count_done += 1
                 pct = int(pad_count_done * 100 / max(pad_count_total, 1))
                 if progress_callback:
@@ -193,12 +198,13 @@ def _execute_fetch_scope(settings, bank, pad, progress_callback):
 
     save_score_cache(fs.LIBRARY, score_cache)
 
-    fs.publish_staging(bank=bank, pad=pad)
+    fs.publish_staging(bank=bank, pad=pad, keep=kept_songs)
 
     return {
         'total_fetched': total_fetched,
         'total_pads': total_pads,
         'generated_files': generated_files,
+        'song_pads_kept': len(kept_songs),
     }
 
 
@@ -213,10 +219,12 @@ def _run_fetch(job_id, repo_dir, settings, bank=None, pad=None):
             progress_callback=lambda progress, percent: _tracker.update(job_id, progress=progress, percent=percent),
         )
 
+        kept = summary.get('song_pads_kept')
         _tracker.update(
             job_id,
             status='done',
-            result=f"{summary['total_fetched']}/{summary['total_pads']} pads filled",
+            result=f"{summary['total_fetched']}/{summary['total_pads']} pads filled"
+                   + (f", {kept} karaoke song pad{'s' if kept != 1 else ''} kept" if kept else ""),
             finished_at=_time.time(),
         )
 
@@ -611,6 +619,9 @@ def deploy():
     card = find_sd_card(_settings())
     if not card or not os.path.isdir(card):
         return jsonify({'ok': False, 'error': 'SD card not mounted'}), 400
+    if fetch_running():
+        return jsonify({'ok': False, 'error': 'The card template is still being written; '
+                                              'export when the fetch or card build finishes'}), 409
     try:
         import deploy_sd
         report = deploy_sd.deploy(card)

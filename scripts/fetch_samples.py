@@ -25,6 +25,7 @@ from jambox_config import (
     merge_tag_fields,
 )
 from jambox_cache import load_score_cache, save_score_cache, score_cache_key, tags_freshness_marker
+import song_pads
 from wav_utils import convert_and_tag, wav_identity
 from tag_vocab import (
     TYPE_CODES as _VOCAB_TYPE_CODES,
@@ -754,22 +755,24 @@ def clear_staging_wavs(bank=None, pad=None):
             os.remove(os.path.join(STAGING, name))
 
 
-def publish_staging(bank=None, pad=None):
+def publish_staging(bank=None, pad=None, keep=()):
     """Make the card template's SMPL folder match staging for the fetched scope.
 
     Template WAVs for every pad in scope are removed first, so a pad that
     found no match this run ends up empty instead of keeping an old sample.
+    Pads in ``keep`` ((BANK, pad): karaoke song pads) are left as they are.
     Returns the number of WAVs published.
     """
     _ensure_settings()
+    kept = {f"{letter}{num:07d}.WAV" for letter, num in keep}
     os.makedirs(SMPL_DIR, exist_ok=True)
     for name in os.listdir(SMPL_DIR):
-        if _pad_wav_in_scope(name, bank, pad):
+        if _pad_wav_in_scope(name, bank, pad) and name.upper() not in kept:
             os.remove(os.path.join(SMPL_DIR, name))
     published = 0
     if os.path.isdir(STAGING):
         for name in os.listdir(STAGING):
-            if _pad_wav_in_scope(name, bank, pad):
+            if _pad_wav_in_scope(name, bank, pad) and name.upper() not in kept:
                 shutil.copy2(os.path.join(STAGING, name), os.path.join(SMPL_DIR, name))
                 published += 1
     return published
@@ -834,6 +837,7 @@ def main():
         sys.exit(1)
 
     config = load_config()
+    kept_songs = song_pads.find(config, bank=args.bank, pad=args.pad)
     os.makedirs(STAGING, exist_ok=True)
     clear_staging_wavs(bank=args.bank, pad=args.pad)
 
@@ -864,7 +868,9 @@ def main():
 
         if args.pad:
             pad_query = pads.get(args.pad) or pads.get(str(args.pad))
-            if pad_query:
+            if (bank_letter.upper(), args.pad) in kept_songs:
+                print(f"  Kept: {pad_query}")
+            elif pad_query:
                 print(f"\n=== Bank {bank_letter.upper()} Pad {args.pad} ===")
                 print(f"  {pad_query}")
                 result = fetch_pad(bank_letter, args.pad, pad_query, bank_config, tag_db, used_files, cache_entries=score_cache)
@@ -886,6 +892,9 @@ def main():
                     pad_num = int(pad_num)
                 except (TypeError, ValueError):
                     continue
+                if (bank_letter.upper(), pad_num) in kept_songs:
+                    print(f"  Pad {pad_num}: kept, {pad_query}")
+                    continue
                 valid_pads += 1
                 print(f"  Pad {pad_num}: {pad_query}")
                 result = fetch_pad(bank_letter, pad_num, pad_query, bank_config, tag_db, used_files, cache_entries=score_cache)
@@ -902,8 +911,10 @@ def main():
     print(f"Total: {total_fetched}/{total_pads} pads filled")
     print(f"Staged in: {STAGING}")
 
-    published = publish_staging(bank=args.bank, pad=args.pad)
+    published = publish_staging(bank=args.bank, pad=args.pad, keep=kept_songs)
     print(f"Published {published} pads to: {SMPL_DIR}")
+    if kept_songs:
+        print(f"Kept {len(kept_songs)} karaoke song pads")
 
 
 if __name__ == '__main__':

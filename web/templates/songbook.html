@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke songbook</title>
+<style>
+    :root { color-scheme: light; }
+    body { font: 16px/1.4 system-ui, sans-serif; color: #111; background: #fff; max-width: 820px; margin: 32px auto; padding: 0 20px; }
+    header { display: flex; align-items: baseline; gap: 16px; border-bottom: 3px solid #111; padding-bottom: 8px; }
+    h1 { font-size: 34px; margin: 0; flex: 1; }
+    button { font: inherit; padding: 6px 16px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th { text-align: left; font-size: 12px; font-weight: 600; color: #555; padding: 6px 8px; border-bottom: 1px solid #999; }
+    td { padding: 9px 8px; border-bottom: 1px solid #ddd; }
+    tr { break-inside: avoid; }
+    .title { font-size: 19px; font-weight: 650; }
+    .pads { font-size: 19px; font-weight: 700; white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .missing { color: #a00; font-size: 13px; }
+    .legend { margin-top: 20px; font-size: 14px; color: #333; }
+    @media print { body { margin: 0; max-width: none; } button { display: none; } }
+</style>
+</head>
+<body>
+<header>
+    <h1>Karaoke songbook</h1>
+    <button onclick="print()">Print</button>
+</header>
+{% if songs %}
+<table>
+    <thead><tr><th>Artist</th><th>Song</th><th>Pads</th><th>Key</th><th>BPM</th><th>Length</th></tr></thead>
+    <tbody>
+    {% for s in songs %}
+    <tr>
+        <td>{{ s.artist }}</td>
+        <td class="title">{{ s.title }}{% if not s.built %} <span class="missing">(not built)</span>{% endif %}</td>
+        <td class="pads">{{ s.pads }}</td>
+        <td>{{ s.key }}</td>
+        <td class="num">{{ s.bpm|round|int }}</td>
+        <td class="num">{% if s.duration_s %}{{ (s.duration_s // 60)|int }}:{{ '%02d'|format((s.duration_s % 60)|int) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% if strips %}
+<p class="legend">Each song is a row of 4 pads: <strong>1</strong> the full song (press again to stop), <strong>2</strong> the last chorus to the end, <strong>3</strong> the original singer's hook, <strong>4</strong> a 4-bar loop (press again to stop).</p>
+{% endif %}
+{% else %}
+<p>No songs on the card yet. In jambox, open Karaoke and choose Songs on the 404.</p>
+{% endif %}
+</body>
+</html>
