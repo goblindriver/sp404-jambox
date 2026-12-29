@@ -8,7 +8,7 @@ import threading
 from flask import Blueprint, jsonify, request, current_app
 
 from jambox_cache import tags_freshness_marker
-from jambox_config import LIBRARY_SKIP_DIRS, build_subprocess_env, load_tag_db as _config_load_tag_db
+from jambox_config import LIBRARY_SKIP_DIRS, build_subprocess_env, is_excluded_rel_path, load_tag_db as _config_load_tag_db
 
 library_bp = Blueprint('library', __name__)
 AUDIO_EXTS = {'.wav', '.aif', '.aiff', '.mp3', '.flac'}
@@ -190,6 +190,8 @@ def search():
             for i, rel_path in enumerate(paths):
                 if not rel_path:
                     continue
+                if db and (rel_path not in db or is_excluded_rel_path(rel_path)):
+                    continue  # embedded once, but since deleted, moved or quarantined
                 entry = db.get(rel_path, {})
                 if type_code and entry.get('type_code') != type_code:
                     continue

@@ -92,7 +92,8 @@ def detect_bpm(y, sr):
         else:
             tempo = float(tempo)
 
-        if tempo and 40 <= tempo <= 250:
+        # Above 200 librosa has locked onto noise: hits and drones all came out at 215.3 or 234.9.
+        if tempo and 40 <= tempo <= 200:
             return round(tempo, 1)
     except Exception:
         pass

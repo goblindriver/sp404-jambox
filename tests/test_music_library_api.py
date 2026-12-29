@@ -130,6 +130,18 @@ class MusicLibraryApiTests(unittest.TestCase):
         self.assertEqual({r["path"].replace(os.sep, "/") for r in found["results"]},
                          {"Drums/kick zebra.flac", "SFX/zebra.wav"})
 
+    def test_sound_search_leaves_out_files_that_are_gone_or_quarantined(self):
+        with open(self.app.config["TAGS_FILE"], "w", encoding="utf-8") as handle:
+            json.dump({"Drums/here.flac": {}, "_QUARANTINE/Drums/poor.flac": {}}, handle)
+        paths = ["Drums/gone.flac", "Drums/here.flac", "_QUARANTINE/Drums/poor.flac"]
+        store = SimpleNamespace(count=3, load_matrix=lambda: None, paths_array=lambda: paths)
+        fake = SimpleNamespace(EmbeddingStore=lambda root: store, embed_text=lambda q: [None],
+                               cosine_similarity=lambda text, matrix: [0.9, 0.8, 0.7])
+        with patch.dict(sys.modules, {"clap_engine": fake}):
+            found = self.client.get("/api/library/search?q=kick").get_json()
+
+        self.assertEqual([r["path"] for r in found["results"]], ["Drums/here.flac"])
+
     def test_library_tags_returns_dimension_counts(self):
         with open(self.app.config["TAGS_FILE"], "w", encoding="utf-8") as handle:
             json.dump(
