@@ -110,5 +110,37 @@ class TaggingAudioHelpersTests(unittest.TestCase):
         self.assertEqual(stems, [])
 
 
+@unittest.skipUnless(audio_analysis.LIBROSA_AVAILABLE, "needs librosa")
+class BeatGridTests(unittest.TestCase):
+    SR = 22050
+
+    def _clicks(self, times):
+        import numpy as np
+        y = np.zeros(int((times[-1] + 1) * self.SR), dtype="float32")
+        burst = np.random.default_rng(0).normal(size=600) * np.exp(-np.arange(600) / 120)
+        for t in times:
+            at = int(t * self.SR)
+            y[at:at + 600] += burst[:len(y) - at]
+        return y
+
+    def test_a_steady_song_gets_its_exact_tempo_and_every_beat(self):
+        times = [0.3 + n * 60 / 119.0 for n in range(230)]
+        grid = audio_analysis.detect_beat_grid(self._clicks(times), self.SR)
+        self.assertTrue(grid["steady"])
+        self.assertAlmostEqual(grid["bpm"], 119.0, delta=0.05)
+        late = min(grid["beats"], key=lambda b: abs(b - times[220]))
+        self.assertAlmostEqual(late, times[220], delta=0.04)            # still on the beat two minutes in
+
+    def test_a_drifting_band_gets_its_average_and_its_real_beats(self):
+        times = [0.3]
+        for n in range(240):
+            times.append(times[-1] + 60 / (112 + 14 * n / 240))         # 112 speeding up to 126
+        grid = audio_analysis.detect_beat_grid(self._clicks(times), self.SR)
+        self.assertFalse(grid["steady"])
+        self.assertAlmostEqual(grid["bpm"], 240 * 60 / (times[-1] - times[0]), delta=1.5)
+        for t in (times[40], times[200]):
+            self.assertLess(min(abs(b - t) for b in grid["beats"]), 0.05)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,7 @@ has one and its ``song.json`` doesn't say ``"mix": "dry"``, else ``backing.flac`
 
 ``--strips`` gives each song a row of 4 pads instead (3 songs per bank,
 filling banks from ``--bank`` on), all cut on the song's beat grid
-(``bpm`` and ``beat_offset_s`` in ``song.json``):
+(``bpm`` and ``beat_offset_s`` in ``song.json``, or ``beats`` when the band drifts):
 
 1. the full song (press to start, press to stop);
 2. the last chorus to the end, with a bar's run-in: the way back in after a breakdown;
@@ -37,6 +37,7 @@ It writes into the card template and records each pad in ``bank_config.yaml``
 ``deploy_sd.py`` copies the template to the card.
 """
 import argparse
+import bisect
 import json
 import math
 import os
@@ -171,15 +172,24 @@ class CardWriter:
             log("Emptied old song pads: " + ", ".join(f"{bank}{pad}" for bank, pad in gone))
 
 
-def snap(t, offset, beat, rounding=round):
-    """``t`` moved onto the beat grid that starts at ``offset`` (never before 0)."""
-    return max(0.0, offset + rounding((t - offset) / beat) * beat)
+def beat_times(song, duration):
+    """Every beat from before 0 to past the end: the ones found when the band drifts, else an even grid."""
+    beat = 60.0 / float(song.get("bpm") or 120.0)
+    beats = [float(t) for t in song.get("beats") or []] or [float(song.get("beat_offset_s") or 0.0)]
+    before = math.ceil(beats[0] / beat) + HOOK_BEATS[1]
+    after = max(0, math.ceil((duration - beats[-1]) / beat)) + HOOK_BEATS[1]
+    return ([beats[0] - n * beat for n in range(before, 0, -1)] + beats
+            + [beats[-1] + n * beat for n in range(1, after + 1)])
 
 
 def strip_cuts(song, duration):
     """Start and end, in seconds, of the last-chorus, hook and loop pads."""
     beat = 60.0 / float(song.get("bpm") or 120.0)
-    offset = float(song.get("beat_offset_s") or 0.0)
+    beats = beat_times(song, duration)
+
+    def at_or_before(t):
+        return bisect.bisect_right(beats, t + 1e-6) - 1
+
     choruses = []
     for a, b in sorted((float(a), float(b)) for a, b in (song.get("choruses") or []) if float(b) > float(a)):
         if choruses and a - choruses[-1][1] <= 2 * RUN_IN_BEATS * beat:   # pieces < 2 bars apart: one chorus
@@ -187,22 +197,21 @@ def strip_cuts(song, duration):
         else:
             choruses.append((a, b))
     if choruses:
-        hook_start = snap(choruses[0][0], offset, beat, math.floor)
-        hook_end = snap(choruses[0][1], offset, beat, math.ceil)
-        last_start = snap(choruses[-1][0], offset, beat, math.floor) - RUN_IN_BEATS * beat
+        hook = at_or_before(choruses[0][0])
+        hook_end = bisect.bisect_left(beats, choruses[0][1] - 1e-6)
+        last = at_or_before(choruses[-1][0]) - RUN_IN_BEATS
     else:
-        hook_start = snap(duration / 3, offset, beat, math.floor)
-        hook_end = hook_start + LOOP_BEATS * beat
-        last_start = snap(duration * 2 / 3, offset, beat, math.floor)
-    lo, hi = HOOK_BEATS
-    hook_end = min(max(hook_end, hook_start + lo * beat), hook_start + hi * beat)
+        hook = at_or_before(duration / 3)
+        hook_end = hook + LOOP_BEATS
+        last = at_or_before(duration * 2 / 3)
+    hook_end = min(max(hook_end, hook + HOOK_BEATS[0]), hook + HOOK_BEATS[1])
 
     def clamp(a, b):
         a = min(max(a, 0.0), duration)
         return a, min(max(b, a), duration)
 
-    return {"last chorus": clamp(last_start, duration), "hook vocal": clamp(hook_start, hook_end),
-            "loop": clamp(hook_start, hook_start + LOOP_BEATS * beat)}
+    return {"last chorus": clamp(beats[last], duration), "hook vocal": clamp(beats[hook], beats[hook_end]),
+            "loop": clamp(beats[hook], beats[hook + LOOP_BEATS])}
 
 
 def cut(pcm, channels, start, end, fade_in=True, fade_out=True):
