@@ -204,7 +204,7 @@ def plex_cover(thumb, dst):
 
 def analyze(path):
     """BPM, first downbeat, key, duration. librosa optional; degrades to ffprobe."""
-    info = {"bpm": None, "first_beat_s": None, "key": None, "duration_s": None}
+    info = {"bpm": None, "first_beat_s": None, "beats": [], "key": None, "duration_s": None}
     try:
         import audio_analysis
         if audio_analysis.is_available():
@@ -212,6 +212,7 @@ def analyze(path):
             y, sr = librosa.load(path, sr=22050, mono=True)
             grid = audio_analysis.detect_beat_grid(y, sr)
             info.update(bpm=grid["bpm"], first_beat_s=grid["first_beat_s"],
+                        beats=[] if grid["steady"] else grid["beats"],
                         key=audio_analysis.detect_key(y, sr),
                         duration_s=round(len(y) / sr, 3))
     except Exception as exc:
@@ -757,6 +758,8 @@ def prep_song(meta, *, out_root=None, model="htdemucs", refresh=False, force=Fal
         "bpm": info["bpm"],
         "key": info["key"],
         "beat_offset_s": info["first_beat_s"],
+        # where the beats fell when the band drifts (empty: bpm and beat_offset_s place every one)
+        "beats": info.get("beats") or [],
         "energy": energy,
         "moods": meta.get("moods") or [],
         "styles": meta.get("styles") or [],

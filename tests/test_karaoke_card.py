@@ -100,6 +100,16 @@ class KaraokeCardTests(unittest.TestCase):
         self.assertEqual(cuts["loop"], (10.25, 18.25))           # 16 beats from the first chorus
         self.assertEqual(cuts["last chorus"], (57.75, 90.0))     # a bar's run-in before 59.75
 
+    def test_strip_cuts_follow_a_drifting_band(self):
+        beats = [0.5 + 0.5 * n for n in range(40)]                      # 120 bpm...
+        beats += [beats[-1] + 0.4 * n for n in range(1, 101)]           # ...then the band rushes to 150
+        song = {"bpm": 140, "beat_offset_s": 0.5, "beats": beats, "choruses": [[30.1, 33.0], [50.1, 58.0]]}
+        cuts = karaoke_card.strip_cuts(song, 62.0)
+        for start, _end in cuts.values():
+            self.assertTrue(any(abs(start - b) < 1e-6 for b in beats), start)
+        self.assertAlmostEqual(cuts["loop"][1] - cuts["loop"][0], 16 * 0.4)   # the tempo there, not the average
+        self.assertAlmostEqual(cuts["last chorus"][0], 48.4)
+
     def test_strip_cuts_without_choruses_and_capped_hooks(self):
         cuts = karaoke_card.strip_cuts({"bpm": 120}, 90.0)
         self.assertEqual((cuts["hook vocal"], cuts["last chorus"]), ((30.0, 38.0), (60.0, 90.0)))

@@ -101,15 +101,57 @@ def detect_bpm(y, sr):
     return None
 
 
+def _steady_pulse(y, sr, near):
+    """The one tempo a whole recording keeps, as ``(bpm, first beat time)``, or None if it wanders.
+
+    librosa's tempo comes in steps of about 2% and can lock onto the wrong
+    pulse (116 for a song at 174). Over a whole song, music made to a click
+    gives one sharp peak in the spectrum of its onset strength; a band that
+    speeds up and slows down smears it. ``near`` is the tracked tempo: its
+    octave is kept unless another pulse is clearly the real one.
+    """
+    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=256)
+    env = env - env.mean()
+    size = 2 ** 20
+    per_bin = 60.0 * sr / 256 / size                        # BPM per FFT bin
+    spectrum = np.abs(np.fft.rfft(env, size))
+    bins = np.arange(int(60 / per_bin), int(200 / per_bin))
+    strength = spectrum[bins] + spectrum[2 * bins] + spectrum[4 * bins]
+    bpms = bins * per_bin
+
+    def peak(center, width):
+        window = np.where(np.abs(bpms / center - 1) <= width, strength, 0)
+        best = int(np.argmax(window))
+        return bpms[best], window[best]
+
+    bpm, power = peak(near, 0.04)
+    top, top_power = bpms[int(np.argmax(strength))], strength.max()
+    if top_power > 2 * power and all(abs(top / near / octave - 1) > 0.04 for octave in (0.5, 1, 2)):
+        bpm, power = top, top_power
+    rivals = strength[(np.abs(bpms / bpm - 1) <= 0.1) & (np.abs(bpms - bpm) > 1)]
+    if not power or (len(rivals) and power < 1.6 * rivals.max()):
+        return None
+    beat = 60.0 / bpm
+    frames_per_beat = beat * sr / 256
+    count = int(len(env) / frames_per_beat) - 1
+    if count < 8:
+        return None
+    phases = np.arange(0, frames_per_beat, 0.5)
+    grid = phases[:, None] + np.arange(count) * frames_per_beat
+    on_beat = np.interp(grid, np.arange(len(env)), env).mean(axis=1)
+    return float(bpm), float(phases[int(np.argmax(on_beat))] * 256 / sr)
+
+
 def detect_beat_grid(y, sr):
     """Detect tempo and the time of the first beat.
 
     Karaoke sync needs both: MIDI clock runs at ``bpm`` and the Start message
     goes out at ``first_beat_s`` so the sampler's BPM-synced FX land on the
     song's grid. Returns ``{'bpm': float|None, 'first_beat_s': float|None,
-    'beats': [float, ...]}``.
+    'beats': [float, ...], 'steady': bool}``. A steady song's beats all sit on
+    the grid; otherwise ``bpm`` is the average and ``beats`` are where they fell.
     """
-    empty = {'bpm': None, 'first_beat_s': None, 'beats': []}
+    empty = {'bpm': None, 'first_beat_s': None, 'beats': [], 'steady': False}
     if not LIBROSA_AVAILABLE or y is None or len(y) / sr < 1.0:
         return empty
     try:
@@ -121,10 +163,30 @@ def detect_beat_grid(y, sr):
         beats = [round(float(t), 3) for t in librosa.frames_to_time(frames, sr=sr)]
         if not tempo or not (40 <= tempo <= 250):
             tempo = None
+        steady = False
+        pulse = _steady_pulse(y, sr, tempo) if tempo and beats else None
+        if pulse:
+            pulse_bpm, phase = pulse
+            beat = 60.0 / pulse_bpm
+            if abs(pulse_bpm / tempo - 1) > 0.05:           # it had locked onto the wrong pulse: track again
+                _, frames = librosa.beat.beat_track(y=y, sr=sr, bpm=pulse_bpm)
+                beats = [round(float(t), 3) for t in librosa.frames_to_time(frames, sr=sr)] or beats
+            # steady only if the even grid is still on the tracked beats all the way through
+            off = np.abs((np.asarray(beats) - phase + beat / 2) % beat - beat / 2)
+            steady = all(np.median(third) < 0.08 * beat for third in np.array_split(off, 3) if len(third))
+        if steady:
+            tempo = pulse_bpm
+            first = phase + max(0, round((beats[0] - phase) / beat)) * beat
+            beats = [round(float(t), 3) for t in np.arange(first, len(y) / sr, beat)]
+        elif tempo and len(beats) >= 16:
+            gaps = np.diff(beats)
+            counts = np.concatenate([[0], np.cumsum(np.maximum(1, np.round(gaps / np.median(gaps))))])
+            tempo = 60.0 / float(np.polyfit(counts, beats, 1)[0])
         return {
-            'bpm': round(tempo, 1) if tempo else None,
+            'bpm': round(tempo, 2) if tempo else None,
             'first_beat_s': beats[0] if beats else None,
             'beats': beats,
+            'steady': bool(steady),
         }
     except Exception:
         return empty
