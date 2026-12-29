@@ -140,7 +140,14 @@ class MusicLibraryApiTests(unittest.TestCase):
         with patch.dict(sys.modules, {"clap_engine": fake}):
             found = self.client.get("/api/library/search?q=kick").get_json()
 
+            open_path = os.path.join(self.app.config["SAMPLE_LIBRARY"], "Drums", "here.flac")
+            os.makedirs(os.path.dirname(open_path))
+            open(open_path, "wb").close()
+            stats = self.client.get("/api/library/stats").get_json()
+
         self.assertEqual([r["path"] for r in found["results"]], ["Drums/here.flac"])
+        self.assertEqual((stats["total"], stats["clap_embedded"], stats["clap_coverage"]), (1, 1, 100.0))
+        self.assertEqual(self.client.get("/api/library/tags").get_json()["total"], 1)
 
     def test_library_tags_returns_dimension_counts(self):
         with open(self.app.config["TAGS_FILE"], "w", encoding="utf-8") as handle:

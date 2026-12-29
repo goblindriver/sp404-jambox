@@ -47,7 +47,7 @@ def _parse_limit_arg(name, default, maximum):
 
 
 def _load_tag_db():
-    """Load and cache the tag database; reloads after any tag DB write."""
+    """The live library's tag rows (no quarantine), cached; reloads after any tag DB write."""
     global _tag_db_cache, _tag_db_marker
     tags_file = _tags_file()
     marker = (tags_file, tags_freshness_marker(tags_file))
@@ -56,7 +56,8 @@ def _load_tag_db():
             return _tag_db_cache
         try:
             payload = _config_load_tag_db(tags_file)
-            _tag_db_cache = payload if isinstance(payload, dict) else {}
+            _tag_db_cache = {path: row for path, row in payload.items() if not is_excluded_rel_path(path)} \
+                if isinstance(payload, dict) else {}
             _tag_db_marker = marker
             return _tag_db_cache
         except Exception:
@@ -190,7 +191,7 @@ def search():
             for i, rel_path in enumerate(paths):
                 if not rel_path:
                     continue
-                if db and (rel_path not in db or is_excluded_rel_path(rel_path)):
+                if db and rel_path not in db:
                     continue  # embedded once, but since deleted, moved or quarantined
                 entry = db.get(rel_path, {})
                 if type_code and entry.get('type_code') != type_code:
@@ -266,19 +267,19 @@ def stats():
     except OSError:
         pending_packs = 0
 
-    # CLAP embedding coverage
+    # CLAP embedding coverage (the store keeps rows for files that have since left the library)
+    db = _load_tag_db()
     clap_embedded = 0
     try:
         from clap_engine import EmbeddingStore
         store = EmbeddingStore(library_root)
-        clap_embedded = store.count
+        clap_embedded = sum(path in db for path in store.paths_array()) if db else store.count
     except ImportError:
         pass
 
     # Discogs classification coverage
     discogs_classified = 0
     discogs_danceable = 0
-    db = _load_tag_db()
     if db:
         discogs_classified = sum(1 for e in db.values() if e.get('discogs_styles'))
         discogs_danceable = sum(1 for e in db.values() if (e.get('danceability') or 0) > 0.6)
