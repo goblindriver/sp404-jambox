@@ -567,7 +567,8 @@ class PrepTests(unittest.TestCase):
         self.assertEqual(self.prep.suggest_preset(["Heavy Metal"]), "genre/karaoke-metal")
         self.assertIsNone(self.prep.suggest_preset([], []))
         # "Pop/Rock" is on nearly every Plex track, so it says nothing
-        self.assertIsNone(self.prep.suggest_preset(["Soft Rock"], ["Pop/Rock"]))
+        self.assertIsNone(self.prep.suggest_preset(["Alternative Pop/Rock", "Indie Rock"], ["Pop/Rock"]))
+        self.assertEqual(self.prep.suggest_preset(["AM Pop", "Soft Rock"], ["Pop/Rock"]), "genre/soul-kitchen")
         self.assertEqual(self.prep.suggest_preset(["Country-Rock"], ["Pop/Rock"]), "genre/outlaw-country-kitchen")
         self.assertEqual(self.prep.suggest_preset(["Synth Pop"], ["Pop/Rock"]), "genre/synth-pop-dreams")
         self.assertEqual(self.prep.suggest_preset(["Punk-Pop"]), "genre/pop-punk-nostalgia")

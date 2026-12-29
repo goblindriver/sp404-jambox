@@ -122,6 +122,7 @@ STYLE_TO_PRESET = [
     ("dancehall", "genre/caribbean-heat"),
     ("country", "genre/outlaw-country-kitchen"),
     ("americana", "genre/outlaw-country-kitchen"),
+    ("soft rock", "genre/soul-kitchen"),
     ("pop", "genre/brat-mode"),
 ]
 
@@ -144,9 +145,9 @@ def infer_energy(moods):
 
 
 def suggest_preset(styles=(), genres=()):
-    tags = [str(s).lower().replace("-", " ") for s in list(styles or []) + list(genres or [])]
-    # Plex files most of the library under "Pop/Rock", which says nothing about the song.
-    haystack = " | ".join(t for t in tags if t != "pop/rock")
+    haystack = " | ".join(str(s).lower().replace("-", " ") for s in list(styles or []) + list(genres or []))
+    # Plex files most of the library under "Pop/Rock", "Alternative Pop/Rock" and so on, which isn't pop.
+    haystack = haystack.replace("pop/rock", "")
     for needle, preset in STYLE_TO_PRESET:
         if needle.replace("-", " ") in haystack:
             return preset
