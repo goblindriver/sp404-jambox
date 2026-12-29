@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 
@@ -12,6 +13,7 @@ SCRIPTS_DIR = os.path.join(REPO_ROOT, "scripts")
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
+import audio_analysis
 import library_walker
 import stem_split
 import tag_library
@@ -19,6 +21,13 @@ import wav_utils
 
 
 class TaggingAudioHelpersTests(unittest.TestCase):
+    def test_a_detected_tempo_above_200_is_noise_not_a_tempo(self):
+        for found, kept in ((92.3, 92.3), (199.0, 199.0), (215.3, None), (234.9, None)):
+            beat = SimpleNamespace(beat=SimpleNamespace(beat_track=lambda y, sr, t=found: (t, [])))
+            with patch.object(audio_analysis, "librosa", beat, create=True), \
+                    patch.object(audio_analysis, "LIBROSA_AVAILABLE", True):
+                self.assertEqual(audio_analysis.detect_bpm([0.0] * 44100, 22050), kept)
+
     def test_convert_and_tag_returns_false_on_ffmpeg_timeout(self):
         with tempfile.TemporaryDirectory() as tempdir:
             dst = os.path.join(tempdir, "out.WAV")

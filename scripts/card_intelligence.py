@@ -179,7 +179,7 @@ def read_all_patterns(ptn_dir):
     ``avg_velocity``, ``patterns_appeared_in``, and ``total_ticks``.
     This function is imported by the scan API.
     """
-    from spedit404.reader import read_binary, ptn_filename_to_bank_pad
+    from spedit404.reader import read_binary
 
     pad_stats = {}
 

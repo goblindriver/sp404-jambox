@@ -6,8 +6,8 @@ import json
 import os
 import platform
 import sqlite3
-import subprocess
 import sys
+import time
 
 import yaml
 from flask import Blueprint, current_app, jsonify
@@ -253,19 +253,36 @@ def _resolve_crunch_root(cfg: dict) -> tuple[str, str, bool]:
     return app_repo, "app_repo", True
 
 
+def _live_file(path: str, running: bool, max_age_s: int = 2 * 86400) -> bool:
+    """True if the job is running or wrote ``path`` lately; an old one is not live news."""
+    try:
+        return running or time.time() - os.path.getmtime(path) < max_age_s
+    except OSError:
+        return False
+
+
 def _live_crunch(crunch_root: str, source: str, invalid_crunch_repo: bool) -> dict:
+    data = os.path.join(crunch_root, "data")
+    retagging = _pgrep_script_running("scripts/smart_retag.py")
+    tagging = _pgrep_script_running("scripts/tag_library.py")
+
+    def tail(name, running):
+        path = os.path.join(data, name)
+        return _tail_text_file(path) if _live_file(path, running) else []
+
     return {
         "watch_root": crunch_root,
         "watch_source": source,
         "crunch_repo_invalid": invalid_crunch_repo,
-        "retag_checkpoint": _retag_checkpoint_summary(crunch_root),
+        "retag_checkpoint": _retag_checkpoint_summary(crunch_root)
+        if _live_file(os.path.join(data, "retag_checkpoint.json"), retagging) else None,
         "processes": {
-            "smart_retag": _pgrep_script_running("scripts/smart_retag.py"),
-            "tag_library": _pgrep_script_running("scripts/tag_library.py"),
+            "smart_retag": retagging,
+            "tag_library": tagging,
         },
         "log_snippets": {
-            "tag_library": _tail_text_file(os.path.join(crunch_root, "data", "crunch_tag_library.log")),
-            "retag": _tail_text_file(os.path.join(crunch_root, "data", "crunch_retag.log")),
+            "tag_library": tail("crunch_tag_library.log", tagging),
+            "retag": tail("crunch_retag.log", retagging),
         },
     }
 

@@ -108,6 +108,22 @@ class AudioSdcardApiTests(unittest.TestCase):
         self.assertEqual(payload["sample_count"], 1)
         self.assertEqual(payload["bank_a_count"], 1)
 
+    def test_eject_runs_the_eject_command_on_the_card(self):
+        done = SimpleNamespace(returncode=0, stdout="", stderr="")
+        with patch("api.sdcard.subprocess.run", return_value=done) as run:
+            response = self.client.post("/api/sdcard/eject")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["ok"])
+        self.assertEqual(run.call_count, 1)
+
+    def test_eject_without_a_card_says_so(self):
+        with patch("api.sdcard._sd_card", return_value=None):
+            response = self.client.post("/api/sdcard/eject")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["error"], "SD card is not mounted")
+
     def test_sdcard_scan_rejects_when_not_mounted(self):
         sd_smpl = self.app.config["SD_SMPL_DIR"]
         os.rmdir(sd_smpl)

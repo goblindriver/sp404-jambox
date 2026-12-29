@@ -83,22 +83,6 @@ def _format_bytes(n):
     return "%.1f KB" % (n / (1 << 10))
 
 
-def _duration_for_entry(rel_path, entry):
-    """Get duration from tag DB entry, falling back to ffprobe."""
-    raw = entry.get("duration")
-    if raw is not None:
-        try:
-            d = float(raw)
-            if d > 0:
-                return d
-        except (TypeError, ValueError):
-            pass
-    full_path = os.path.join(LIBRARY, rel_path)
-    if os.path.exists(full_path):
-        return float(get_duration(full_path) or 0.0)
-    return 0.0
-
-
 def _batch_resolve_durations(db, active_keys, workers=8):
     """Resolve duration for all active entries, using parallel ffprobe where needed.
 

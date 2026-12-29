@@ -181,7 +181,9 @@ class ParserModeTests(unittest.TestCase):
 
 class EvalRunnerTests(unittest.TestCase):
     def test_evaluate_ranking_uses_fixture_library(self):
-        with patch.dict(vibe_generate.SETTINGS, {"VIBE_PARSER_MODE": "base"}, clear=False), \
+        # No endpoint: otherwise a developer's .env sends these prompts to a real model.
+        offline = {"VIBE_PARSER_MODE": "base", "LLM_ENDPOINT": "", "LLM_FALLBACK_ENDPOINT": ""}
+        with patch.dict(vibe_generate.SETTINGS, offline, clear=False), \
              patch("fetch_samples._clap_available", return_value=False):
             summary, details = vibe_eval_model.evaluate_ranking(
                 os.path.join(REPO_ROOT, "data", "evals", "prompt_to_ranking.jsonl"),

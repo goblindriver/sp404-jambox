@@ -26,7 +26,7 @@ This project is worked on by multiple Claude agents coordinated by the user:
 ## Key Paths
 - **Repo**: `/Users/jasongronvold/Projects/SP-404SX/sp404-jambox/`
 - **SD card mount**: `/Volumes/SP-404SX`
-- **Sample library**: `~/Music/SP404-Sample-Library/` (~26,720 FLACs after dedup + curation)
+- **Sample library**: `~/Music/SP404-Sample-Library/` (~22,700 live samples after dedup + curation)
 - **Tag database**: `~/Music/SP404-Sample-Library/_tags.json`
 - **Raw downloads archive**: `~/Music/SP404-Sample-Library/_RAW-DOWNLOADS/`
 - **Bank config**: `bank_config.yaml` (defines all banks, pads, BPM, key)
@@ -319,7 +319,7 @@ Pattern training is intentionally separate from vibe training. No MIDI corpus ex
 ├── _DUPES/                        (fingerprint-detected duplicates, review before deleting)
 ├── _QUARANTINE/                   (quality 1-2 files from smart retag, review before deleting)
 ├── _GOLD/Bank-A/                  (saved Bank A sessions)
-├── _tags.json                     (tag database, ~26,700 entries)
+├── _tags.json                     (tag database, ~24,300 entries)
 └── _ingest_log.json               (watcher activity log)
 ```
 
@@ -339,7 +339,6 @@ Launch: `./.venv/bin/python web/app.py` (runs on http://localhost:5404). One env
 - Preset browser: browse, search, filter, preview, drag presets onto bank tabs
 - Set selector: switch entire bank configurations instantly
 - My Music: browse personal library by artist, mood, style (Plex-powered)
-- Daily Bank button: generate a fresh auto preset for the current bank
 - File watcher toggle with activity feed
 - Disk usage panel with cleanup controls
 - **Power button**: Server status dashboard showing feature availability (LLM, librosa, fpcalc, demucs, watcher) with live checkmarks. Restart Server button for clean respawns.
@@ -365,23 +364,21 @@ Bank configurations are standalone YAML files in `presets/`, organized by catego
 
 Local-first creative tools. Status shown in the Power Button UI dashboard.
 
-### Smart Retag (LLM-Powered Library Intelligence) — RUNNING
-Runs every file through librosa feature extraction + Ollama LLM tagging to generate real dimensional tags (`sonic_description`, `quality_score`, `type_code`, `vibe`, `texture`, `genre`, `energy`, `instrument_hint`). Full library pass launched 2026-04-16 with qwen3.5:9b, 3 workers, ~17s/file, ~5-6 day wall-clock runtime.
+### Smart Retag (LLM-Powered Library Intelligence) — COMPLETE
+The full pass finished 2026-11-01: every file has librosa features and LLM tags (`sonic_description`, `quality_score`, `type_code`, `vibe`, `texture`, `genre`, `energy`, `instrument_hint`), with vocabularies enforced against `scripts/tag_vocab.py`.
 
-**Current dimensional coverage** (of 26,720 tag entries — measured 2026-04-16):
+**Library state, measured 2026-12-28:** 22,738 live samples, plus 1,603 in `_QUARANTINE` that keep their tag rows but are never fetched (24,341 rows in all).
 
-| Dimension | Coverage | Notes |
-|-----------|----------|-------|
-| `energy` | 99% (26,656) | Covered by legacy tag pass + features |
-| `genre` | 36% (9,860) | Legacy multi-dim pass |
-| `texture` | 30% (8,082) | Legacy multi-dim pass |
-| `vibe` | 25% (6,775) | Legacy multi-dim pass |
-| `sonic_description` | 10% (2,691) | From `smart_retag_v1` tagger |
-| `quality_score` | 10% (2,691) | From `smart_retag_v1` tagger |
-| `instrument_hint` | 2% (617) | Legacy + early smart_retag |
-| CLAP embedding | 0% | Batch pass never run (Track A5) |
+| Dimension | Coverage of all rows |
+|-----------|----------------------|
+| `energy`, `sonic_description`, `quality_score`, `features` | 100% |
+| `texture`, `genre` | 97% |
+| `vibe` | 95% |
+| `key` | 88% |
+| `instrument_hint` | 75% |
+| `bpm` | 71% (many one-shots have none, which is right) |
 
-Everything below 25% will be filled by the in-flight retag run. The April 2026 prompt rewrite restored full-dim LLM output so every file gets `vibe`/`texture`/`genre`/`energy`/`instrument_hint` in a single pass — vocabularies enforced against `scripts/tag_vocab.py`.
+Every live sample has a CLAP embedding, so library search goes by sound first and by filename only as a fallback. Live quality scores: 807 fives, 17,886 fours, 4,045 threes; ones and twos go to `_QUARANTINE`.
 
 **Architecture:** CLI batch tool (`scripts/smart_retag.py`) for bulk pass, inline in ingest pipeline for new files, webapp for monitoring + review only. Training stays standalone CLI.
 

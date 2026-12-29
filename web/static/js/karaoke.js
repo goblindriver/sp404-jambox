@@ -41,6 +41,11 @@ function karaPadName(bank, pad) {
     return `${bank}${pad}`;
 }
 
+// Keys are stored with "s" for sharp: Gsm is G♯ minor.
+function karaKey(key) {
+    return key.replace('s', '♯');
+}
+
 function karaFmt(t) {
     if (t == null || isNaN(t)) return '–:––';
     const m = Math.floor(t / 60);
@@ -142,10 +147,10 @@ function renderKaraokeSongs() {
     }
     list.innerHTML = songs.map(s => `
         <div class="kara-song ${kara.current && kara.current.dir === s.dir ? 'active' : ''}" onclick="selectKaraokeSong(${escapeHtml(JSON.stringify(s.dir))})">
-            <img class="kara-thumb" src="/api/karaoke/cover/${encodeURIComponent(s.dir)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+            ${s.has_cover ? `<img class="kara-thumb" src="/api/karaoke/cover/${encodeURIComponent(s.dir)}" alt="" loading="lazy">` : '<div class="kara-thumb blank">♪</div>'}
             <div class="kara-song-text">
                 <div class="kara-song-title">${escapeHtml(s.title || s.dir)}</div>
-                <div class="kara-song-meta">${escapeHtml(s.artist || '')} · ${s.bpm ? Math.round(s.bpm) + ' bpm' : '? bpm'}${s.key ? ' · ' + escapeHtml(s.key) : ''}</div>
+                <div class="kara-song-meta">${escapeHtml(s.artist || '')} · ${s.bpm ? Math.round(s.bpm) + ' bpm' : '? bpm'}${s.key ? ' · ' + escapeHtml(karaKey(s.key)) : ''}</div>
             </div>
             <div class="kara-song-badges">
                 ${s.has_lyrics ? '<span class="kara-chip ok">lyrics</span>' : '<span class="kara-chip off">no lyrics</span>'}
@@ -187,7 +192,7 @@ function renderKaraokeDetail() {
                 <div class="kara-artist">${escapeHtml(s.artist || '')}</div>
                 <div class="kara-chips">
                     <span class="kara-chip">${s.bpm ? Math.round(s.bpm) + ' bpm' : 'bpm ?'}</span>
-                    <span class="kara-chip">${escapeHtml(s.key || 'key ?')}</span>
+                    <span class="kara-chip">${escapeHtml(s.key ? karaKey(s.key) : 'key ?')}</span>
                     <span class="kara-chip">${escapeHtml(s.energy || '')} energy</span>
                     <span class="kara-chip ${s.has_lyrics ? 'ok' : 'off'}">lyrics: ${escapeHtml(s.lyrics_source || 'none')}</span>
                     ${c.has_video ? `<span class="kara-chip ok" title="${escapeHtml(s.video.title || '')}${s.video.channel ? ' · ' + escapeHtml(s.video.channel) : ''}">video: ${escapeHtml(s.video.mode)}</span>` : ''}

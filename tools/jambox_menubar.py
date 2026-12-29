@@ -11,13 +11,11 @@ import json
 import os
 import signal
 import subprocess
-import sys
 import threading
 import time
 import webbrowser
 from pathlib import Path
 from urllib.request import urlopen, Request
-from urllib.error import URLError
 
 import rumps
 

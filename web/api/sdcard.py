@@ -535,7 +535,6 @@ def gold_sessions():
     return jsonify({'sessions': sessions})
 
 
-@sdcard_bp.route('/sdcard/eject', methods=['POST'])
 def _eject_command(sd_card):
     if sys.platform == 'darwin':
         return ['diskutil', 'eject', sd_card]
@@ -548,6 +547,7 @@ def _eject_command(sd_card):
             next((p.device for p in __import__('psutil').disk_partitions() if p.mountpoint == sd_card), sd_card)]
 
 
+@sdcard_bp.route('/sdcard/eject', methods=['POST'])
 def eject_card():
     """Eject the SD card volume (diskutil / Explorer's Eject verb / udisksctl)."""
     sd_card = _sd_card()

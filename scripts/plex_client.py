@@ -18,10 +18,8 @@ Usage:
 """
 import json
 import os
-import re
 import sqlite3
 from collections import defaultdict
-from pathlib import Path
 
 from jambox_config import plex_data_dir
 
@@ -235,16 +233,34 @@ class PlexMusicDB:
                 vibes.add(vibe)
         return sorted(vibes)
 
-    def _styles_to_genres(self, styles):
-        """Convert Plex style tags to our genre dimension tags."""
-        genres = set()
-        for style in styles:
-            if not isinstance(style, str):
+    def art_path(self, thumb):
+        """File on disk for an album or artist ``metadata://posters/...`` thumb, or None.
+
+        Plex keeps it in the item's bundle, a folder named after the item's hash:
+        ``Metadata/Albums/<h>/<ash>.bundle/Contents/_combined/posters/<name>``.
+        """
+        if not thumb or not thumb.startswith('metadata://'):
+            return None
+        conn = self._connect()
+        try:
+            rows = conn.execute("""
+                SELECT metadata_type, hash FROM metadata_items
+                WHERE user_thumb_url = ? AND metadata_type IN (?, ?)
+            """, (thumb, TYPE_ALBUM, TYPE_ARTIST)).fetchall()
+        finally:
+            conn.close()
+        # <data dir>/Plug-in Support/Databases/<db file>
+        data_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(self.db_path))))
+        name = thumb[len('metadata://'):].split('/')
+        for row in rows:
+            if not row['hash'] or '..' in name:
                 continue
-            genre = STYLE_TO_GENRE.get(style.lower())
-            if genre:
-                genres.add(genre)
-        return sorted(genres)
+            folder = 'Albums' if row['metadata_type'] == TYPE_ALBUM else 'Artists'
+            path = os.path.join(data_dir, 'Metadata', folder, row['hash'][0],
+                                row['hash'][1:] + '.bundle', 'Contents', '_combined', *name)
+            if os.path.isfile(path):
+                return path
+        return None
 
     def is_available(self):
         """Check if Plex database is accessible."""
@@ -516,8 +532,11 @@ class PlexMusicDB:
                 return None
 
             moods = self._get_tags(conn, track_id, TAG_MOOD)
-            genres = self._get_tags(conn, track_id, TAG_GENRE)
-            styles = self._get_tags(conn, track_id, TAG_STYLE)
+            # Plex puts styles on albums and artists, never on tracks.
+            genres, styles = (
+                next((tags for item in (track_id, row['album_id'], row['artist_id'])
+                      if (tags := self._get_tags(conn, item, tag_type))), [])
+                for tag_type in (TAG_GENRE, TAG_STYLE))
 
             # Loudness data from media_streams
             loudness = {}

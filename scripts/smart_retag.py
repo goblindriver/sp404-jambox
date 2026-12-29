@@ -21,7 +21,6 @@ Env:
 import argparse
 import json
 import os
-import re
 import shutil
 import sys
 import threading
@@ -36,7 +35,6 @@ if SCRIPTS_DIR not in sys.path:
 from jambox_config import (
     DROP_FIELD,
     LIBRARY_SKIP_DIRS,
-    LONG_HOLD_DIRNAME,
     delete_tag_paths,
     export_tags_json,
     is_excluded_rel_path,
